@@ -990,13 +990,14 @@ const renderAllStays=()=>GROUPS.forEach(renderStay);
 /* ---------- flights (fixed booking) ---------- */
 const FLIGHTS=[
  {id:"in",kind:"출국",date:"2027-01-12",no:"KE913",plane:"A350-900",dep:["12:10","ICN","인천 T2"],arr:["19:25","MAD","마드리드 T1"],dur:"15시간 15분"},
- {id:"out",kind:"입국",date:"2027-02-03",no:"KE914",plane:"A350-900",dep:["21:25","MAD","마드리드 T1 · 2/2 출발"],arr:["18:15","ICN","인천 T2"],dur:"12시간 50분"}
+ {id:"out",kind:"입국",date:"2027-02-02",dateTo:"2027-02-03",no:"KE914",plane:"A350-900",dep:["21:25","MAD","마드리드 T1"],arr:["18:15","ICN","인천 T2"],dur:"12시간 50분"}
 ];
 function renderFlights(){
   FLIGHTS.forEach(F=>{
     const box=document.getElementById("fl-"+F.id);if(!box)return;const f=fmt(F.date);
     const top=mk("div","frow");
-    top.append(mk("span","kind",F.kind),mk("span","fdate",`${f.md}(${f.dow})`),mk("span","fno",F.no));
+    const t2=F.dateTo?fmt(F.dateTo):null;
+    top.append(mk("span","kind",F.kind),mk("span","fdate",`${f.md}(${f.dow})`+(t2?` – ${t2.md}(${t2.dow})`:"")),mk("span","fno",F.no));
     const mid=mk("div","frow ftimes");
     const end=(t,code,term,plus)=>{const w=mk("span","fend");w.append(mk("b",null,t));if(plus){w.appendChild(mk("sup",null,"+1"))}w.append(mk("span","fcode",code),mk("span","fterm",term));return w};
     mid.append(end(...F.dep),mk("span","fline",F.dur),end(...F.arr,F.next));
