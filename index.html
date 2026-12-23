@@ -820,7 +820,7 @@ function renderSpots(date){
     main.appendChild(isMemo?mk("span","pname",s.name):gmLink(s.name,gmSearch(s.area?`${s.name}, ${s.area}`:spotQuery(s.name,day)),"gm pname"));
     {
       const sub=mk("span","psub");
-      if(s.optional)sub.appendChild(mk("span","opt-tag","예비"));
+      if(s.optional)sub.appendChild(mk("span","opt-tag","선택"));
       if(!isMemo&&s.cat)sub.appendChild(mk("span","c",s.cat));
       if(s.note){if(sub.childNodes.length)sub.append(" · ");sub.appendChild(mk("span","pnote",s.note))}
       if(sub.childNodes.length)main.appendChild(sub);
@@ -851,7 +851,7 @@ function editSpot(card,s){
   const inp=mk("input");inp.type="text";inp.id="edit-"+s.id;inp.value=s.name;inp.maxLength=80;inp.setAttribute("aria-label","이름");
   const sel=catSelect("editcat-"+s.id,s.cat||"기타",false);
   const nt=mk("input");nt.type="text";nt.id="editnote-"+s.id;nt.value=s.note||"";nt.maxLength=120;nt.placeholder="메모 (예: 10시 입장, 예약번호)";nt.setAttribute("aria-label","메모");nt.className="note-in";
-  const optL=mk("label","opt-check"),opt=mk("input");opt.type="checkbox";opt.id="editopt-"+s.id;opt.checked=!!s.optional;optL.append(opt," 예비 일정");
+  const optL=mk("label","opt-check"),opt=mk("input");opt.type="checkbox";opt.id="editopt-"+s.id;opt.checked=!!s.optional;optL.append(opt," 선택 일정");
   const ok=mk("button","btn primary","저장");ok.type="submit";
   const cancel=mk("button","btn","취소");cancel.type="button";
   const done=()=>{state.editingSpot=null;renderSpots(s.date)};
