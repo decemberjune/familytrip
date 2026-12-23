@@ -115,7 +115,11 @@ button,input{font:inherit;color:inherit}
 .st-tag.autopay{background:var(--es-soft);color:var(--es);border-color:transparent;font-family:var(--body)}
 .st-autopay{display:grid;grid-template-columns:5.5em minmax(0,1fr);align-items:center;gap:10px;flex-basis:100%;font-size:13px;color:var(--muted);white-space:nowrap}
 .st-autopay[hidden]{display:none}
-.st-bfw{display:flex;align-items:center;gap:6px;min-width:0}
+.tp{display:inline-flex;align-items:center;gap:3px}
+.tp select{font-family:var(--mono);font-size:14px;padding:5px 4px}
+.tp .colon{font-family:var(--mono);color:var(--muted)}
+.st-autopay > .tp{justify-self:start}
+.st-bfw{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
 .st-bfw input{flex:1;min-width:0;font:inherit;font-family:var(--mono);font-size:12.5px;letter-spacing:-.02em;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 6px}
 .st-bfw .dash{color:var(--muted)}
 .st-autopay input{flex:1;min-width:0;font:inherit;font-family:var(--mono);font-size:14px;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 9px}
@@ -968,6 +972,18 @@ function renderStay(g){
   if(row.childNodes.length)lod.appendChild(row);
   if(v.memo)lod.appendChild(mk("span","memo",v.memo));
 }
+function timePick(id,label,val){
+  const w=mk("span","tp");w.setAttribute("role","group");w.setAttribute("aria-label",label);
+  const h=mk("select"),m=mk("select");h.id=id+"-h";m.id=id+"-m";h.setAttribute("aria-label",label+" 시");m.setAttribute("aria-label",label+" 분");
+  const opt=(sel,v,t)=>{const o=mk("option",null,t);o.value=v;sel.appendChild(o)};
+  opt(h,"","--");for(let i=0;i<24;i++)opt(h,String(i).padStart(2,"0"),String(i).padStart(2,"0"));
+  for(let i=0;i<60;i+=5)opt(m,String(i).padStart(2,"0"),String(i).padStart(2,"0"));
+  const [hh,mm]=(val||"").split(":");h.value=hh||"";m.value=mm&&+mm%5===0?mm:(mm?String(Math.round(+mm/5)*5%60).padStart(2,"0"):"00");
+  const sync=()=>{m.disabled=!h.value};h.addEventListener("change",sync);sync();
+  w.append(h,mk("span","colon",":"),m);
+  Object.defineProperty(w,"value",{get:()=>h.value?`${h.value}:${m.value}`:""});
+  return w;
+}
 function editStay(g){
   state.editingStay=g.key;
   const lod=document.getElementById("lod"+g.key),v=stayView(state.stays[g.key]||{});
@@ -987,11 +1003,10 @@ function editStay(g){
   const pfL=mk("label","st-autopay"),pf=mk("input");pf.type="text";pf.inputMode="decimal";pf.id="stay-parkfee-"+g.key;pf.placeholder="€ 금액 (현장 결제)";pf.setAttribute("aria-label","주차비");
   pf.value=v.parkFee?fmtIn(String(v.parkFee),"EUR"):"";pf.addEventListener("input",()=>{pf.value=fmtIn(pf.value,"EUR")});pfL.append("주차비",pf);
   const syncPark=()=>{pfL.hidden=cb.parking.checked};cb.parking.addEventListener("change",syncPark);syncPark();
-  const bfL=mk("div","st-autopay st-bf"),bf1=mk("input"),bf2=mk("input");
-  [bf1,bf2].forEach((t,k)=>{t.type="time";t.id=`stay-bf${k}-`+g.key;t.setAttribute("aria-label",k?"조식 끝":"조식 시작")});bf1.value=v.bfFrom;bf2.value=v.bfTo;
+  const bfL=mk("div","st-autopay st-bf"),bf1=timePick("stay-bf0-"+g.key,"조식 시작",v.bfFrom),bf2=timePick("stay-bf1-"+g.key,"조식 끝",v.bfTo);
   const bfw=mk("span","st-bfw");bfw.append(bf1,mk("span","dash","–"),bf2);bfL.append("조식 시간",bfw);
   const syncBf=()=>{bfL.hidden=!cb.breakfast.checked};cb.breakfast.addEventListener("change",syncBf);syncBf();
-  const timeIn=(id,label,val)=>{const l=mk("label","st-autopay"),t=mk("input");t.type="time";t.id=id;t.value=val;t.setAttribute("aria-label",label);l.append(label,t);return [l,t]};
+  const timeIn=(id,label,val)=>{const l=mk("div","st-autopay"),t=timePick(id,label,val);l.append(label,t);return [l,t]};
   const [ciL,ci]=timeIn("stay-ci-"+g.key,"체크인",v.checkin),[coL,co]=timeIn("stay-co-"+g.key,"체크아웃",v.checkout);
   const m=mk("input");m.type="text";m.id="stay-memo-"+g.key;m.placeholder="메모 (주소, 예약번호 등)";m.value=v.memo;m.maxLength=300;m.setAttribute("aria-label","숙소 메모");
   const ok=mk("button","btn primary","저장");ok.type="submit";
