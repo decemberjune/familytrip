@@ -1104,6 +1104,17 @@ const SEED = {"spots": [{"id": "seed-s1", "date": "2027-01-14", "name": "렌터�
       b.set(flag,{at:Date.now()});await b.commit();
     }
   }catch(e){setStatus("저장소에 연결하지 못했습니다. Firestore 규칙과 설정을 확인해 주세요.",true)}
+  // one-time: reset every person's packing list to the agreed basics
+  try{
+    const flag=root.collection("meta").doc("packseed-v1");
+    if(!(await flag.get()).exists){
+      const BASIC=["여권","신용카드·체크카드","휴대폰 충전기","보조배터리","패딩","신발","선글라스"];
+      const old=await root.collection("packing").get(),b=fs.batch(),t=Date.now();
+      old.docs.forEach(d=>b.delete(d.ref));
+      PEOPLE.forEach((p,pi)=>BASIC.forEach((x,i)=>b.set(root.collection("packing").doc(),{text:x,done:false,who:p,at:t+pi*100+i})));
+      b.set(flag,{at:t});await b.commit();
+    }
+  }catch(e){}
   db.collection("packing").onSnapshot(snap=>{
     pack.items=snap.docs.map(d=>({id:d.id,...d.data()}));pack.loaded=true;renderPack();
   },()=>setStatus("준비물 연결이 끊겼습니다. 페이지를 새로 고침하세요.",true));
