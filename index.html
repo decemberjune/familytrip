@@ -100,7 +100,7 @@ button,input{font:inherit;color:inherit}
 .st-top .name{flex:1;font-size:15px}
 .st-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
 .st-tag{font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
-.st-tag.booked{background:var(--pt-soft);color:var(--pt);border-color:transparent}
+.st-tag.nonrefund{background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger);border-color:transparent}
 .st-tag.paid{background:color-mix(in srgb,var(--c-shop) 14%,transparent);color:var(--c-shop);border-color:transparent}
 .st-price{margin-left:auto;font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink)}
 .lodging.filled .memo{font-size:13px}
@@ -895,13 +895,13 @@ function editSpot(card,s){
 
 /* stays: name, tags (예약·결제·조식), price, memo.
    Older entries kept everything in name/memo text, so read tags and price out of that text until they are edited. */
-const STAY_FLAGS=[["booked","예약 완료"],["paid","결제 완료"],["breakfast","조식 포함"]];
+const STAY_FLAGS=[["paid","결제 완료"],["breakfast","조식 포함"],["parking","주차 포함"],["nonrefund","환불 불가"]];
 function stayView(st){
-  if("booked" in st||"paid" in st||"breakfast" in st||"price" in st)return {name:st.name||"",price:st.price||"",memo:st.memo||"",booked:!!st.booked,paid:!!st.paid,breakfast:!!st.breakfast};
+  if("paid" in st||"breakfast" in st||"price" in st)return {name:st.name||"",price:st.price||"",memo:st.memo||"",paid:!!st.paid,breakfast:!!st.breakfast,parking:!!st.parking,nonrefund:!!st.nonrefund};
   let name=st.name||"",memo=st.memo||"";const all=name+" "+memo;
-  const v={booked:/예약\s*완료/.test(all),paid:/결제\s*완료/.test(all),breakfast:/조식\s*포함/.test(all),price:""};
+  const v={paid:/결제\s*완료/.test(all),breakfast:/조식\s*포함/.test(all),parking:/주차\s*(포함|가능)/.test(all),nonrefund:/환불\s*불가/.test(all),price:""};
   const pm=memo.match(/([\d,]+)\s*원/);if(pm){v.price=pm[1].replace(/,/g,"");memo=memo.replace(pm[0],"")}
-  const strip=t=>t.replace(/\(([^)]*)\)/g,(m,inner)=>{const rest=inner.split(/[,·]/).map(x=>x.trim()).filter(x=>x&&!/예약\s*완료|결제\s*완료|조식\s*포함/.test(x));return rest.length?`(${rest.join(", ")})`:""}).replace(/\s{2,}/g," ").trim();
+  const strip=t=>t.replace(/\(([^)]*)\)/g,(m,inner)=>{const rest=inner.split(/[,·]/).map(x=>x.trim()).filter(x=>x&&!/예약\s*완료|결제\s*완료|조식\s*포함|주차\s*(포함|가능)|환불\s*불가/.test(x));return rest.length?`(${rest.join(", ")})`:""}).replace(/\s{2,}/g," ").trim();
   v.name=strip(name);v.memo=strip(memo);return v;
 }
 const won=p=>p?Number(p).toLocaleString("ko-KR")+"원":"";
@@ -941,7 +941,7 @@ function editStay(g){
   const done=()=>{state.editingStay=null;renderStay(g)};
   cancel.addEventListener("click",done);
   f.addEventListener("submit",async e=>{e.preventDefault();ok.disabled=true;
-    const body={name:n.value.trim(),price:p.value.replace(/[^\d]/g,""),memo:m.value.trim(),booked:cb.booked.checked,paid:cb.paid.checked,breakfast:cb.breakfast.checked};
+    const body={name:n.value.trim(),price:p.value.replace(/[^\d]/g,""),memo:m.value.trim()};STAY_FLAGS.forEach(([k])=>body[k]=cb[k].checked);
     await write(()=>state.db.doc("stays/"+g.key).set(body));done()});
   const btns=mk("div","st-btns");btns.append(ok,cancel);
   f.append(n,p,checks,m,btns);lod.appendChild(f);
