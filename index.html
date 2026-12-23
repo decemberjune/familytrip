@@ -196,6 +196,10 @@ input[type=text]:focus{border-color:var(--accent);outline:none}
 .card form .note-in{flex-basis:100%}
 .card .pnote{color:var(--ink)}
 
+.ptabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px 10px 0}
+.ptab{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 0;font-size:13px;cursor:pointer;display:flex;justify-content:center;align-items:baseline;gap:3px}
+.ptab small{font-family:var(--mono);font-size:10.5px}
+.ptab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
 .pack{list-style:none;margin:0;padding:6px 8px;max-height:300px;overflow-y:auto}
 .pack .empty{color:var(--muted);font-size:13px;padding:10px 6px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .pitem{display:flex;align-items:center;gap:10px;padding:6px;border-radius:8px}
@@ -206,6 +210,10 @@ input[type=text]:focus{border-color:var(--accent);outline:none}
 .pitem .ptx{flex:1;min-width:0;font-size:14.5px;overflow-wrap:anywhere}
 .pitem.done .ptx{text-decoration:line-through;color:var(--muted)}
 .pack-sep{font-size:11.5px;color:var(--muted);padding:8px 6px 2px}
+
+.day > .full{grid-column:1/-1;max-width:none}
+.day > .tl:empty{display:none}
+.tl > li.empty-spots{display:block}
 
 /* attachments */
 .photos{display:flex;flex-direction:column;gap:8px}
@@ -338,6 +346,7 @@ h1,h2,.route{word-break:keep-all}
     </figure>
     <section class="board" aria-label="준비물">
       <div class="board-head"><h3>준비물</h3><span id="pack-count"></span></div>
+      <div class="ptabs" id="ptabs" role="tablist" aria-label="누구 준비물"></div>
       <ul class="pack" id="pack"><li class="empty">불러오는 중…</li></ul>
       <form class="compose edit-only" id="pack-form">
         <input type="text" id="pack-text" maxlength="80" placeholder="준비물 추가" aria-label="준비물 추가" autocomplete="off">
@@ -510,10 +519,10 @@ function buildSkeleton(){
         const a=gmLink("경로",gmDir(d.dir||d.r),"maplink");a.insertAdjacentHTML("afterbegin",PIN);line.appendChild(a);
         body.appendChild(line);
       }
-      const ph=mk("div","photos");ph.id="ph"+d.date;body.appendChild(ph);
-      const ul=mk("ol","tl");ul.id="s"+d.date;ul.setAttribute("aria-label",f.md+" 일정");body.appendChild(ul);
-      body.appendChild(addForm(d.date));
-      art.append(dt,body);sec.appendChild(art);
+      const ph=mk("div","photos full");ph.id="ph"+d.date;
+      const ul=mk("ol","tl full");ul.id="s"+d.date;ul.setAttribute("aria-label",f.md+" 일정");
+      const af=addForm(d.date);af.classList.add("full");
+      art.append(dt,body,ph,ul,af);sec.appendChild(art);
     });
     ledger.appendChild(sec);
   });
@@ -1016,8 +1025,12 @@ function renderDocs(){
 }
 
 /* ---------- packing checklist ---------- */
-const pack={items:[],loaded:false};
-const PACK_DEFAULT=["여권","국제운전면허증","한국 운전면허증","신용카드·체크카드","유로 현금","유심·eSIM","충전기","멀티어댑터 (C타입)","보조배터리","상비약","패딩·방한복","편한 신발","선글라스"];
+const PEOPLE=["공통","호준","민숙","지윤","연우"];
+const pack={items:[],loaded:false,tab:"공통"};
+try{const t=localStorage.getItem("packTab");if(PEOPLE.includes(t))pack.tab=t}catch(_){}
+const whoOf=i=>PEOPLE.includes(i.who)?i.who:"공통";
+const PACK_SHARED=["국제운전면허증","한국 운전면허증","유로 현금","멀티어댑터 (C타입)","상비약","렌터카 예약 확인서"];
+const PACK_PERSONAL=["여권","신용카드·체크카드","유심·eSIM","휴대폰 충전기","보조배터리","패딩·방한복","편한 신발","선글라스"];
 function packItem(it){
   const li=mk("li","pitem"+(it.done?" done":""));
   const cb=mk("button","check");cb.type="button";cb.setAttribute("role","checkbox");cb.setAttribute("aria-checked",it.done?"true":"false");cb.setAttribute("aria-label",it.text);
@@ -1028,12 +1041,17 @@ function packItem(it){
 }
 function renderPack(){
   const ul=$("#pack");ul.replaceChildren();
-  const all=pack.items.slice().sort((a,b)=>(a.at||0)-(b.at||0)),todo=all.filter(i=>!i.done),done=all.filter(i=>i.done);
+  const tabs=$("#ptabs");tabs.replaceChildren();
+  PEOPLE.forEach(p=>{const mine=pack.items.filter(i=>whoOf(i)===p),left=mine.filter(i=>!i.done).length;
+    const b=mk("button","ptab",p);b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",String(p===pack.tab));
+    if(left)b.appendChild(mk("small",null,String(left)));
+    b.addEventListener("click",()=>{pack.tab=p;try{localStorage.setItem("packTab",p)}catch(_){}$("#pack-text").placeholder=p==="공통"?"함께 쓰는 준비물 추가":p+" 준비물 추가";renderPack()});tabs.appendChild(b)});
+  const all=pack.items.filter(i=>whoOf(i)===pack.tab).sort((a,b)=>(a.at||0)-(b.at||0)),todo=all.filter(i=>!i.done),done=all.filter(i=>i.done);
   $("#pack-count").textContent=all.length?`${done.length}/${all.length}`:"";
   if(!all.length){
     const li=mk("li","empty");li.append(!state.db?"저장소에 연결되면 준비물이 보여요.":pack.loaded?"아직 준비물이 없어요.":"불러오는 중…");
     if(state.db&&pack.loaded&&state.writable){const b=mk("button","btn edit-only","기본 준비물 불러오기");b.type="button";
-      b.addEventListener("click",async()=>{b.disabled=true;const t=Date.now();for(let i=0;i<PACK_DEFAULT.length;i++){await write(()=>state.db.collection("packing").add({text:PACK_DEFAULT[i],done:false,at:t+i}))}});li.appendChild(b)}
+      b.addEventListener("click",async()=>{b.disabled=true;const t=Date.now();const list=pack.tab==="공통"?PACK_SHARED:PACK_PERSONAL;for(let i=0;i<list.length;i++){await write(()=>state.db.collection("packing").add({text:list[i],done:false,at:t+i,who:pack.tab}))}});li.appendChild(b)}
     ul.appendChild(li);return;
   }
   todo.forEach(i=>ul.appendChild(packItem(i)));
@@ -1042,7 +1060,7 @@ function renderPack(){
 $("#pack-form").addEventListener("submit",async e=>{
   e.preventDefault();const inp=$("#pack-text"),text=inp.value.trim();if(!text||!state.db)return;
   const btn=e.target.querySelector('button[type="submit"]');btn.disabled=true;
-  const ok=await write(()=>state.db.collection("packing").add({text,done:false,at:Date.now()}));
+  const ok=await write(()=>state.db.collection("packing").add({text,done:false,at:Date.now(),who:pack.tab}));
   btn.disabled=false;if(ok){inp.value="";inp.focus()}
 });
 
