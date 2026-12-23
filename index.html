@@ -331,7 +331,7 @@ h1,h2,.route{word-break:keep-all}
         <div class="eyebrow">Spain · Portugal</div>
         <h1>스페인·포르투갈 겨울 여행</h1>
         <div class="sub">
-          <p class="dates">2027. 1. 12 – 2. 2</p>
+          <p class="dates">2027. 1. 12 – 2. 3</p>
           <a class="maplink" href="https://maps.app.goo.gl/Cpsxr776Ye3h2YbM8" target="_blank" rel="noopener"><span class="pin"></span>구글 지도 전체 일정</a>
         </div>
       </div>
@@ -924,7 +924,7 @@ const renderAllStays=()=>GROUPS.forEach(renderStay);
 /* ---------- flights (fixed booking) ---------- */
 const FLIGHTS=[
  {id:"in",kind:"출국",date:"2027-01-12",no:"KE913",plane:"A350-900",dep:["12:10","ICN","인천 T2"],arr:["19:25","MAD","마드리드 T1"],dur:"15시간 15분"},
- {id:"out",kind:"입국",date:"2027-02-02",no:"KE914",plane:"A350-900",dep:["21:25","MAD","마드리드 T1"],arr:["18:15","ICN","인천 T2"],next:1,dur:"12시간 50분"}
+ {id:"out",kind:"입국",date:"2027-02-03",no:"KE914",plane:"A350-900",dep:["21:25","MAD","마드리드 T1 · 2/2 출발"],arr:["18:15","ICN","인천 T2"],dur:"12시간 50분"}
 ];
 function renderFlights(){
   FLIGHTS.forEach(F=>{
