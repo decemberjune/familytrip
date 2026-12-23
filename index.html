@@ -110,6 +110,7 @@ button,input{font:inherit;color:inherit}
 .st-checks{display:flex;flex-wrap:wrap;gap:4px 14px;flex-basis:100%;font-size:13px;color:var(--ink)}
 .st-checks label{display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}
 .st-checks input{margin:0;width:16px;height:16px}
+.st-tag.onsite{background:var(--pt-soft);color:var(--pt);border-color:transparent}
 .st-tag.autopay{background:var(--es-soft);color:var(--es);border-color:transparent;font-family:var(--body)}
 .st-autopay{display:flex;align-items:center;gap:10px;flex-basis:100%;font-size:13px;color:var(--muted)}
 .st-autopay input{flex:1;min-width:0;font:inherit;font-family:var(--mono);font-size:14px;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 9px}
@@ -898,13 +899,13 @@ function editSpot(card,s){
 
 /* stays: name, tags (예약·결제·조식), price, memo.
    Older entries kept everything in name/memo text, so read tags and price out of that text until they are edited. */
-const STAY_FLAGS=[["paid","결제 완료"],["breakfast","조식 포함"],["parking","주차 포함"],["nonrefund","환불 불가"]];
+const STAY_FLAGS=[["paid","결제 완료"],["onsite","현장 결제"],["parking","주차 포함"],["breakfast","조식 포함"],["nonrefund","환불 불가"]];
 function stayView(st){
-  if("paid" in st||"breakfast" in st||"price" in st)return {name:st.name||"",price:st.price||"",memo:st.memo||"",autopay:st.autopay||"",paid:!!st.paid,breakfast:!!st.breakfast,parking:!!st.parking,nonrefund:!!st.nonrefund};
+  if("paid" in st||"breakfast" in st||"price" in st)return {name:st.name||"",price:st.price||"",memo:st.memo||"",autopay:st.autopay||"",paid:!!st.paid,onsite:!!st.onsite,breakfast:!!st.breakfast,parking:!!st.parking,nonrefund:!!st.nonrefund};
   let name=st.name||"",memo=st.memo||"";const all=name+" "+memo;
-  const v={paid:/결제\s*완료/.test(all),breakfast:/조식\s*포함/.test(all),parking:/주차\s*(포함|가능)/.test(all),nonrefund:/환불\s*불가/.test(all),price:"",autopay:""};
+  const v={paid:/결제\s*완료/.test(all),breakfast:/조식\s*포함/.test(all),parking:/주차\s*(포함|가능)/.test(all),nonrefund:/환불\s*불가/.test(all),onsite:/현장\s*결제/.test(all),price:"",autopay:""};
   const pm=memo.match(/([\d,]+)\s*원/);if(pm){v.price=pm[1].replace(/,/g,"");memo=memo.replace(pm[0],"")}
-  const strip=t=>t.replace(/\(([^)]*)\)/g,(m,inner)=>{const rest=inner.split(/[,·]/).map(x=>x.trim()).filter(x=>x&&!/예약\s*완료|결제\s*완료|조식\s*포함|주차\s*(포함|가능)|환불\s*불가/.test(x));return rest.length?`(${rest.join(", ")})`:""}).replace(/\s{2,}/g," ").trim();
+  const strip=t=>t.replace(/\(([^)]*)\)/g,(m,inner)=>{const rest=inner.split(/[,·]/).map(x=>x.trim()).filter(x=>x&&!/예약\s*완료|결제\s*완료|조식\s*포함|주차\s*(포함|가능)|환불\s*불가|현장\s*결제/.test(x));return rest.length?`(${rest.join(", ")})`:""}).replace(/\s{2,}/g," ").trim();
   v.name=strip(name);v.memo=strip(memo);return v;
 }
 const won=p=>p?Number(p).toLocaleString("ko-KR")+"원":"";
@@ -923,8 +924,13 @@ function renderStay(g){
   const b=mk("button","icon-btn edit-only");b.type="button";b.innerHTML=PENCIL;b.setAttribute("aria-label",g.city+" 숙소 수정");b.addEventListener("click",()=>editStay(g));top.appendChild(b);
   lod.appendChild(top);
   const row=mk("div","st-row");
-  STAY_FLAGS.forEach(([k,label])=>{if(v[k])row.appendChild(mk("span","st-tag "+k,label))});
-  if(v.autopay&&!v.paid){const [,mm,dd]=v.autopay.split("-").map(Number);row.appendChild(mk("span","st-tag autopay",`${mm}월 ${dd}일 자동 결제`))}
+  // payment first: 결제 완료 / 0월 0일 자동 결제 / 현장 결제, then 주차 · 조식 · 환불 불가
+  if(v.paid)row.appendChild(mk("span","st-tag paid","결제 완료"));
+  else{
+    if(v.autopay){const [,mm,dd]=v.autopay.split("-").map(Number);row.appendChild(mk("span","st-tag autopay",`${mm}월 ${dd}일 자동 결제`))}
+    if(v.onsite)row.appendChild(mk("span","st-tag onsite","현장 결제"));
+  }
+  ["parking","breakfast","nonrefund"].forEach(k=>{if(v[k])row.appendChild(mk("span","st-tag "+k,STAY_FLAGS.find(f=>f[0]===k)[1]))});
   if(v.price)row.appendChild(mk("span","st-price",won(v.price)));
   if(row.childNodes.length)lod.appendChild(row);
   if(v.memo)lod.appendChild(mk("span","memo",v.memo));
