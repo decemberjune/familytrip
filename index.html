@@ -114,6 +114,9 @@ button,input{font:inherit;color:inherit}
 .st-tag.autopay{background:var(--es-soft);color:var(--es);border-color:transparent;font-family:var(--body)}
 .st-autopay{display:flex;align-items:center;gap:10px;flex-basis:100%;font-size:13px;color:var(--muted)}
 .st-autopay input{flex:1;min-width:0;font:inherit;font-family:var(--mono);font-size:14px;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 9px}
+.st-price-row{display:flex;gap:6px;flex-basis:100%}
+.lodging form .st-price-row input{flex:1 1 auto}
+.st-price-row select{flex:none}
 .st-btns{display:flex;gap:6px;justify-content:flex-end;flex-basis:100%}
 
 .day{display:grid;grid-template-columns:76px minmax(0,1fr);gap:18px;padding-block:16px;border-bottom:1px solid var(--line);scroll-margin-top:64px}
@@ -901,14 +904,14 @@ function editSpot(card,s){
    Older entries kept everything in name/memo text, so read tags and price out of that text until they are edited. */
 const STAY_FLAGS=[["paid","결제 완료"],["onsite","현장 결제"],["parking","주차 포함"],["breakfast","조식 포함"]];
 function stayView(st){
-  if("paid" in st||"breakfast" in st||"price" in st)return {name:st.name||"",price:st.price||"",memo:st.memo||"",autopay:st.autopay||"",paid:!!st.paid,onsite:!!st.onsite,breakfast:!!st.breakfast,parking:!!st.parking,nonrefund:!!st.nonrefund};
+  if("paid" in st||"breakfast" in st||"price" in st)return {name:st.name||"",price:st.price||"",currency:st.currency||"KRW",memo:st.memo||"",autopay:st.autopay||"",paid:!!st.paid,onsite:!!st.onsite,breakfast:!!st.breakfast,parking:!!st.parking,nonrefund:!!st.nonrefund};
   let name=st.name||"",memo=st.memo||"";const all=name+" "+memo;
-  const v={paid:/결제\s*완료/.test(all),breakfast:/조식\s*포함/.test(all),parking:/주차\s*(포함|가능)/.test(all),nonrefund:/환불\s*불가/.test(all),onsite:/현장\s*결제/.test(all),price:"",autopay:""};
+  const v={paid:/결제\s*완료/.test(all),breakfast:/조식\s*포함/.test(all),parking:/주차\s*(포함|가능)/.test(all),nonrefund:/환불\s*불가/.test(all),onsite:/현장\s*결제/.test(all),price:"",autopay:"",currency:"KRW"};
   const pm=memo.match(/([\d,]+)\s*원/);if(pm){v.price=pm[1].replace(/,/g,"");memo=memo.replace(pm[0],"")}
   const strip=t=>t.replace(/\(([^)]*)\)/g,(m,inner)=>{const rest=inner.split(/[,·]/).map(x=>x.trim()).filter(x=>x&&!/예약\s*완료|결제\s*완료|조식\s*포함|주차\s*(포함|가능)|환불\s*불가|현장\s*결제/.test(x));return rest.length?`(${rest.join(", ")})`:""}).replace(/\s{2,}/g," ").trim();
   v.name=strip(name);v.memo=strip(memo);return v;
 }
-const won=p=>p?Number(p).toLocaleString("ko-KR")+"원":"";
+const money=(p,cur)=>{if(!p)return "";const n=Number(p);return cur==="EUR"?"€"+n.toLocaleString("ko-KR",{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}):n.toLocaleString("ko-KR")+"원"};
 function renderStay(g){
   const lod=document.getElementById("lod"+g.key);if(!lod)return;
   const st=state.stays[g.key]||{};
@@ -931,7 +934,7 @@ function renderStay(g){
     if(v.onsite)row.appendChild(mk("span","st-tag onsite","현장 결제"));
   }
   ["parking","breakfast"].forEach(k=>{if(v[k])row.appendChild(mk("span","st-tag "+k,STAY_FLAGS.find(f=>f[0]===k)[1]))});
-  if(v.price)row.appendChild(mk("span","st-price",won(v.price)));
+  if(v.price)row.appendChild(mk("span","st-price",money(v.price,v.currency)));
   if(row.childNodes.length)lod.appendChild(row);
   if(v.memo)lod.appendChild(mk("span","memo",v.memo));
 }
@@ -941,8 +944,13 @@ function editStay(g){
   lod.replaceChildren();lod.className="lodging editing";
   const f=mk("form","st-form");
   const n=mk("input");n.type="text";n.id="stay-name-"+g.key;n.placeholder="숙소 이름";n.value=v.name;n.maxLength=100;n.setAttribute("aria-label","숙소 이름");
-  const p=mk("input");p.type="text";p.inputMode="numeric";p.id="stay-price-"+g.key;p.placeholder="금액 (원)";p.value=v.price?Number(v.price).toLocaleString("ko-KR"):"";p.setAttribute("aria-label","금액");p.className="st-price-in";
-  p.addEventListener("input",()=>{const d=p.value.replace(/[^\d]/g,"");p.value=d?Number(d).toLocaleString("ko-KR"):""});
+  const fmtIn=(raw,cur)=>{if(cur==="EUR"){let t=raw.replace(/[^\d.]/g,"");const k=t.indexOf(".");if(k>=0)t=t.slice(0,k+1)+t.slice(k+1).replace(/\./g,"").slice(0,2);const [a,b]=t.split(".");return (a?Number(a).toLocaleString("ko-KR"):(b!==undefined?"0":""))+(b!==undefined?"."+b:"")}const d=raw.replace(/[^\d]/g,"");return d?Number(d).toLocaleString("ko-KR"):""};
+  const priceRow=mk("div","st-price-row");
+  const cur=mk("select");cur.id="stay-cur-"+g.key;cur.setAttribute("aria-label","통화");[["KRW","원"],["EUR","€ 유로"]].forEach(([val,label])=>{const o=mk("option",null,label);o.value=val;cur.appendChild(o)});cur.value=v.currency||"KRW";
+  const p=mk("input");p.type="text";p.inputMode="decimal";p.id="stay-price-"+g.key;p.placeholder="금액";p.setAttribute("aria-label","금액");p.className="st-price-in";
+  p.value=v.price?fmtIn(String(v.price),cur.value):"";
+  p.addEventListener("input",()=>{p.value=fmtIn(p.value,cur.value)});cur.addEventListener("change",()=>{p.value=fmtIn(p.value,cur.value)});
+  priceRow.append(p,cur);
   const checks=mk("div","st-checks"),cb={};
   STAY_FLAGS.forEach(([k,label])=>{const l=mk("label"),c=mk("input");c.type="checkbox";c.id=`stay-${k}-${g.key}`;c.checked=v[k];cb[k]=c;l.append(c," "+label);checks.appendChild(l)});
   const apL=mk("label","st-autopay"),ap=mk("input");ap.type="date";ap.id="stay-autopay-"+g.key;ap.value=v.autopay;ap.setAttribute("aria-label","자동 결제일");apL.append("자동 결제일",ap);
@@ -952,10 +960,10 @@ function editStay(g){
   const done=()=>{state.editingStay=null;renderStay(g)};
   cancel.addEventListener("click",done);
   f.addEventListener("submit",async e=>{e.preventDefault();ok.disabled=true;
-    const body={name:n.value.trim(),price:p.value.replace(/[^\d]/g,""),memo:m.value.trim(),autopay:ap.value||""};STAY_FLAGS.forEach(([k])=>body[k]=cb[k].checked);
+    const body={name:n.value.trim(),price:p.value.replace(/[^\d.]/g,""),currency:cur.value,memo:m.value.trim(),autopay:ap.value||""};STAY_FLAGS.forEach(([k])=>body[k]=cb[k].checked);
     await write(()=>state.db.doc("stays/"+g.key).set(body));done()});
   const btns=mk("div","st-btns");btns.append(ok,cancel);
-  f.append(n,p,checks,apL,m,btns);lod.appendChild(f);
+  f.append(n,priceRow,checks,apL,m,btns);lod.appendChild(f);
   attachSuggest(f,n,{cities:[g.city],stay:true},it=>{n.value=it.name;p.focus()});
   n.focus();
 }
