@@ -1003,7 +1003,7 @@ function renderDocs(){
     li.append(e,x);ul.appendChild(li);
   });
   for(let i=0;i<docUploading;i++)ul.appendChild(mk("li","empty","올리는 중…"));
-  if(!list.length&&!docUploading)ul.appendChild(mk("li","empty",!state.db?"저장소에 연결되면 서류가 보여요.":docsLoaded?"렌터카 계약서, 숙소 예약 확인서 등을 올려 두세요.":"불러오는 중…"));
+  if(!list.length&&!docUploading)ul.appendChild(mk("li","empty",!state.db?"저장소에 연결되면 서류가 보여요.":docsLoaded?"렌터카 계약서, 숙소 예약 확인서 등을 올리세요.":"불러오는 중…"));
 }
 
 /* ---------- memo board ---------- */
