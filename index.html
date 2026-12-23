@@ -532,7 +532,6 @@ function buildSkeleton(){
 const CATS=[["관광명소","sight"],["식당·카페","food"],["쇼핑·시장","shop"],["숙소","stay"],["주차장","park"],["기타","etc"],["메모","memo"]];
 const CAT_ALIAS={"박물관·미술관":"관광명소","자연·공원":"관광명소","음식점":"식당·카페","카페":"식당·카페"};
 const catName=c=>CAT_ALIAS[c]||c;
-PLACES.forEach(p=>p[2]=catName(p[2]));
 const catKey=c=>(CATS.find(x=>x[0]===c)||["","etc"])[1];
 function catSelect(id,value,auto){
   const sel=mk("select");sel.id=id;sel.setAttribute("aria-label","종류");
@@ -690,6 +689,7 @@ const PLACES=[
 ["코르도바","호스페스 팔라시오 델 바일리오","숙소",37.8869,-4.7787,"유료 주차"],
 ["톨레도","톨레도 파라도르","숙소",39.8483,-4.0180,"주차 · 구시가지 전망"]
 ];
+PLACES.forEach(p=>p[2]=CAT_ALIAS[p[2]]||p[2]);
 
 /* ---------- autocomplete ---------- */
 const norm=t=>(t||"").replace(/[\s·.\-]/g,"").toLowerCase();
