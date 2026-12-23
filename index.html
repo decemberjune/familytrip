@@ -1083,7 +1083,7 @@ function renderPack(){
     ul.appendChild(li);return;
   }
   todo.forEach(i=>ul.appendChild(packItem(i)));
-  if(done.length){ul.appendChild(mk("li","pack-sep","챙김"));done.forEach(i=>ul.appendChild(packItem(i)))}
+  if(done.length){ul.appendChild(mk("li","pack-sep","준비 완료"));done.forEach(i=>ul.appendChild(packItem(i)))}
 }
 $("#pack-form").addEventListener("submit",async e=>{
   e.preventDefault();const inp=$("#pack-text"),text=inp.value.trim();if(!text||!state.db)return;
