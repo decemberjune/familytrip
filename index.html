@@ -17,17 +17,17 @@
 :root{
   --bg:#F4F6FA; --surface:#FFFFFF; --ink:#16213A; --muted:#5A657C; --line:#DCE2EC;
   --pt:#1F4FA8; --pt-soft:#E6EDFA; --es:#A9661A; --es-soft:#F8EEDF; --accent:#1F4FA8; --danger:#B42318;
-  --c-sight:#6E4FD8; --c-museum:#4E5BD6; --c-nature:#13804B; --c-food:#D0362B; --c-cafe:#B9620C; --c-shop:#C22A7A; --c-stay:#0B8478; --c-park:#2C5DA8; --c-etc:#5A657C; --c-memo:#2F6FE0; --on-cat:#FFFFFF; --sea:#E9EEF6; --page:#DCE5F3; --tile:rgba(31,79,168,.07); --hero1:#2456B8; --hero2:#0F2E6B; --on-hero:#FFFFFF;
+  --c-sight:#7048E8; --c-food:#E03131; --c-shop:#2F9E44; --c-stay:#0C8599; --c-park:#1C7ED6; --c-etc:#5A657C; --c-memo:#94A3B8; --on-cat:#FFFFFF; --sea:#E9EEF6; --page:#DCE5F3; --tile:rgba(31,79,168,.07); --hero1:#2456B8; --hero2:#0F2E6B; --on-hero:#FFFFFF;
   --display:"Gowun Batang", "Noto Serif KR", Georgia, serif;
   --body:"IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0F1522; --surface:#172033; --ink:#E6EBF5; --muted:#9AA6BD; --line:#2A3550;
-  --pt:#86A9F0; --pt-soft:#1D2B4A; --es:#E3A653; --es-soft:#33291A; --accent:#86A9F0; --danger:#F97066; --c-sight:#A894F5; --c-museum:#98A2F3; --c-nature:#4FD08F; --c-food:#F38077; --c-cafe:#F0A956; --c-shop:#F07CBB; --c-stay:#3CCBBE; --c-park:#7FA3E6; --c-etc:#9AA6BD; --c-memo:#7FA8F5; --on-cat:#0F1522; --sea:#121A2A; --page:#090E18; --tile:rgba(134,169,240,.06); --hero1:#24448A; --hero2:#111D3B; --on-hero:#F2F5FB; color-scheme:dark}}
+  --pt:#86A9F0; --pt-soft:#1D2B4A; --es:#E3A653; --es-soft:#33291A; --accent:#86A9F0; --danger:#F97066; --c-sight:#A991F7; --c-food:#FF8787; --c-shop:#69DB7C; --c-stay:#3BC9DB; --c-park:#74C0FC; --c-etc:#9AA6BD; --c-memo:#6B7894; --on-cat:#0F1522; --sea:#121A2A; --page:#090E18; --tile:rgba(134,169,240,.06); --hero1:#24448A; --hero2:#111D3B; --on-hero:#F2F5FB; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0F1522; --surface:#172033; --ink:#E6EBF5; --muted:#9AA6BD; --line:#2A3550;
-  --pt:#86A9F0; --pt-soft:#1D2B4A; --es:#E3A653; --es-soft:#33291A; --accent:#86A9F0; --danger:#F97066; --c-sight:#A894F5; --c-museum:#98A2F3; --c-nature:#4FD08F; --c-food:#F38077; --c-cafe:#F0A956; --c-shop:#F07CBB; --c-stay:#3CCBBE; --c-park:#7FA3E6; --c-etc:#9AA6BD; --c-memo:#7FA8F5; --on-cat:#0F1522; --sea:#121A2A; --page:#090E18; --tile:rgba(134,169,240,.06); --hero1:#24448A; --hero2:#111D3B; --on-hero:#F2F5FB; color-scheme:dark}
+  --pt:#86A9F0; --pt-soft:#1D2B4A; --es:#E3A653; --es-soft:#33291A; --accent:#86A9F0; --danger:#F97066; --c-sight:#A991F7; --c-food:#FF8787; --c-shop:#69DB7C; --c-stay:#3BC9DB; --c-park:#74C0FC; --c-etc:#9AA6BD; --c-memo:#6B7894; --on-cat:#0F1522; --sea:#121A2A; --page:#090E18; --tile:rgba(134,169,240,.06); --hero1:#24448A; --hero2:#111D3B; --on-hero:#F2F5FB; color-scheme:dark}
 
 body{background:conic-gradient(from 45deg,var(--tile) 25%,transparent 0 50%,var(--tile) 0 75%,transparent 0) 0 0/26px 26px,var(--page);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6}
 .wrap{max-width:460px;min-height:100%;margin:0 auto;padding-inline:16px;padding-block:16px 56px;background:var(--bg);box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(15,46,107,.12)}
@@ -529,7 +529,10 @@ function buildSkeleton(){
   if(DAYS.some(d=>d.date===today))setTimeout(()=>document.getElementById("d"+today)?.scrollIntoView({block:"start"}),300);
 }
 
-const CATS=[["관광명소","sight"],["박물관·미술관","museum"],["자연·공원","nature"],["음식점","food"],["카페","cafe"],["쇼핑·시장","shop"],["숙소","stay"],["주차장","park"],["기타","etc"],["메모","memo"]];
+const CATS=[["관광명소","sight"],["식당·카페","food"],["쇼핑·시장","shop"],["숙소","stay"],["주차장","park"],["기타","etc"],["메모","memo"]];
+const CAT_ALIAS={"박물관·미술관":"관광명소","자연·공원":"관광명소","음식점":"식당·카페","카페":"식당·카페"};
+const catName=c=>CAT_ALIAS[c]||c;
+PLACES.forEach(p=>p[2]=catName(p[2]));
 const catKey=c=>(CATS.find(x=>x[0]===c)||["","etc"])[1];
 function catSelect(id,value,auto){
   const sel=mk("select");sel.id=id;sel.setAttribute("aria-label","종류");
@@ -1119,7 +1122,7 @@ const SEED = {"spots": [{"id": "seed-s1", "date": "2027-01-14", "name": "렌터�
     pack.items=snap.docs.map(d=>({id:d.id,...d.data()}));pack.loaded=true;renderPack();
   },()=>setStatus("준비물 연결이 끊겼습니다. 페이지를 새로 고침하세요.",true));
   db.collection("spots").onSnapshot(snap=>{
-    state.spots=snap.docs.map(d=>({id:d.id,...d.data()}));state.loaded.spots=true;renderAllSpots();
+    state.spots=snap.docs.map(d=>{const x={id:d.id,...d.data()};if(x.cat)x.cat=catName(x.cat);return x});state.loaded.spots=true;renderAllSpots();
   },()=>setStatus("일정 목록 연결이 끊겼습니다. 페이지를 새로 고침하세요.",true));
   db.collection("photos").onSnapshot(snap=>{
     state.photos=snap.docs.map(d=>({id:d.id,...d.data()}));renderAllPhotos();
