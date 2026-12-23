@@ -190,6 +190,11 @@ select{font:inherit;font-size:14px;color:var(--ink);border:1px solid var(--line)
 .icon-btn.del:hover{color:var(--danger)}
 .empty-spots{font-size:13px;color:var(--muted)}
 .add{display:flex;gap:6px;flex-wrap:nowrap;max-width:600px;padding-left:44px}
+.bulk{max-width:600px;padding-left:44px;margin-top:6px}
+.bulk textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;line-height:1.6;border:1px solid var(--accent);border-radius:6px;padding:7px 9px;resize:vertical;background:var(--surface);color:var(--ink)}
+.bulk textarea:focus{outline:none}
+.bulk-btns{display:flex;align-items:center;gap:6px;margin-top:6px}
+.bulk-hint{flex:1;font-size:12.5px;color:var(--muted)}
 .add input{flex:1 1 auto;min-width:0;width:0}
 .add select,.add .btn{flex:none}
 .add select{width:92px}
@@ -347,7 +352,7 @@ a.gm:hover{color:var(--accent);border-bottom-color:var(--accent)}
   .card{padding:8px 4px 8px 12px}
   .card .acts{opacity:.7}
   .icon-btn{padding:4px 5px}
-  .add{padding-left:0}
+  .add,.bulk{padding-left:0}
   .day.today{margin-inline:-8px;padding-inline:8px}
 }
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
@@ -610,6 +615,15 @@ const CATS=[["관광명소","sight"],["박물관·미술관","museum"],["식당�
 const CAT_ALIAS={"자연·공원":"관광명소","음식점":"식당·카페","카페":"식당·카페"};
 const catName=c=>CAT_ALIAS[c]||c;
 const catKey=c=>(CATS.find(x=>x[0]===c)||["","etc"])[1];
+// one pasted line → {name, cat}; strips list marks, reads a trailing category ("마요르 광장 · 관광명소")
+function parseLine(line){
+  let t=line.trim().replace(/^([-•·*▪︎◦]|\d{1,2}[.)]|[①-⑳])\s*/,"").trim();
+  let cat="";
+  const parts=t.split(/\s*(?:\t|\||\s[·\-\/]\s)\s*/).filter(Boolean);
+  if(parts.length>1){const c=catName(parts[parts.length-1]);if(CATS.some(x=>x[0]===c)){cat=c;parts.pop()}}
+  if(parts.length>1&&parts.join("").length>0)t=parts[0];else t=parts[0]||"";
+  return {name:t.slice(0,80),cat};
+}
 function catSelect(id,value,auto){
   const sel=mk("select");sel.id=id;sel.setAttribute("aria-label","종류");
   if(auto){const o=mk("option",null,"종류 선택");o.value="";sel.appendChild(o)}
@@ -839,7 +853,37 @@ function addForm(date){
     b.disabled=false;
     if(ok){inp.value="";sel.value="";inp.focus();if(ref)enrich(ref.id,name,date,cat||null)}
   });
-  return f;
+  // paste several lines at once → one item per line
+  const wrap=mk("div","add-wrap edit-only");f.classList.remove("edit-only");
+  const bulk=mk("div","bulk");bulk.hidden=true;
+  const ta=mk("textarea");ta.id="bulk-"+date;ta.rows=5;ta.setAttribute("aria-label","여러 일정 한 번에 추가");
+  const hint=mk("div","bulk-hint","한 줄에 일정 하나씩 들어가요");
+  const bAdd=mk("button","btn primary");bAdd.type="button";const bNo=mk("button","btn","취소");bNo.type="button";
+  const lines=()=>ta.value.split(/\r?\n/).map(parseLine).filter(x=>x.name);
+  const count=()=>{const n=lines().length;bAdd.textContent=n?`${n}개 추가`:"추가";bAdd.disabled=!n};
+  ta.addEventListener("input",count);
+  const close=()=>{bulk.hidden=true;ta.value=""};
+  bNo.addEventListener("click",close);
+  bAdd.addEventListener("click",async()=>{
+    const L=lines();if(!L.length||!state.db)return;bAdd.disabled=true;
+    let max=Math.max(0,...state.spots.filter(x=>x.date===date).map(x=>x.order||0));
+    for(const it of L){
+      const cat=it.cat||sel.value;let ref=null;max+=10;
+      const ok=await write(async()=>{ref=await state.db.collection("spots").add({date,name:it.name,order:max,cat})});
+      if(!ok)break;if(ref)enrich(ref.id,it.name,date,cat||null);
+    }
+    close();sel.value="";
+  });
+  const bb=mk("div","bulk-btns");bb.append(hint,bAdd,bNo);bulk.append(ta,bb);
+  inp.addEventListener("paste",e=>{
+    const t=(e.clipboardData||window.clipboardData)?.getData("text")||"";
+    if(!/\n/.test(t.trim()))return;
+    e.preventDefault();
+    const cur=ta.value.trim();ta.value=(cur?cur+"\n":"")+(inp.value.trim()?inp.value.trim()+"\n":"")+t.trim().split(/\r?\n/).map(x=>x.trim()).filter(Boolean).join("\n");
+    inp.value="";bulk.hidden=false;count();ta.focus();
+  });
+  wrap.append(f,bulk);
+  return wrap;
 }
 /* fill category and position from the built-in place list when the name matches */
 async function enrich(id,name,date,fixedCat){
