@@ -271,27 +271,6 @@ input[type=text]:focus{border-color:var(--accent);outline:none}
 
 /* attachments */
 .photos{display:flex;flex-direction:column;gap:8px}
-.meals{max-width:600px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-.ml-head{font-size:12px;color:var(--muted);letter-spacing:.02em;margin-bottom:6px}
-.ml-row{display:grid;grid-template-columns:2.6em 1fr;align-items:start;gap:8px;padding:4px 0}
-.ml-row+.ml-row{border-top:1px dashed var(--line);padding-top:7px;margin-top:3px}
-.ml-slot{font-size:13px;font-weight:600;color:var(--c-food);line-height:26px}
-.ml-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;min-width:0}
-.ml-list li{display:flex;align-items:flex-start;gap:8px;min-height:26px}
-.ml-list li+li:not(.ml-addli):not(.ml-formli){border-top:1px solid var(--bg);padding-top:4px}
-.ml-text{flex:1;min-width:0;padding:3px 0}
-.ml-name{font-size:14.5px;font-weight:600;color:var(--ink);line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
-.ml-name:hover{color:var(--accent)}
-.ml-menu{font-size:13px;color:var(--muted);line-height:1.45;margin-top:1px;word-break:keep-all;overflow-wrap:anywhere}
-.ml-list .icon-btn{flex:none;margin-top:3px}
-.ml-add{border:0;background:none;padding:0;font:inherit;font-size:13px;color:var(--muted);cursor:pointer;line-height:26px}
-.ml-add:hover{color:var(--accent)}
-.ml-form{display:flex;flex-direction:column;gap:6px;width:100%;padding:4px 0 2px}
-.ml-f2{display:flex;gap:6px}
-.ml-f2 input{flex:1;min-width:0;width:0}
-.ml-f2 .btn{flex:none}
-.ro .meals.empty{display:none}
-.ro .ml-row.none{display:none}
 .route .cam{margin-left:auto;align-self:center;color:var(--muted)}
 .photos:empty{display:none}
 .photo{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}
@@ -625,7 +604,6 @@ function buildSkeleton(){
       const ph=mk("div","photos");ph.id="ph"+d.date;body.appendChild(ph);
       const ul=mk("ol","tl");ul.id="s"+d.date;ul.setAttribute("aria-label",f.md+" 일정");body.appendChild(ul);
       body.appendChild(addForm(d.date));
-      const ml=mk("div","meals");ml.id="ml"+d.date;body.appendChild(ml);
       art.append(dt,body);sec.appendChild(art);
     });
     ledger.appendChild(sec);
@@ -1213,47 +1191,6 @@ function renderPhotos(date){
   for(let i=0;i<(uploading[date]||0);i++)box.appendChild(mk("div","photo loading","사진 올리는 중…"));
 }
 const renderAllPhotos=()=>DAYS.forEach(d=>renderPhotos(d.date));
-/* restaurant candidates per day: lunch / dinner, name + signature dish */
-state.meals=[];const mealOpen={};
-const SLOTS=[["lunch","점심"],["dinner","저녁"]];
-function renderMeals(date){
-  const box=document.getElementById("ml"+date);if(!box)return;
-  const day=DAYS.find(d=>d.date===date),mine=state.meals.filter(m=>m.date===date);
-  box.replaceChildren();box.classList.toggle("empty",!mine.length);
-  box.appendChild(mk("div","ml-head","식당 후보"));
-  SLOTS.forEach(([k,label])=>{
-    const row=mk("div","ml-row"+(mine.some(m=>m.slot===k)?"":" none"));
-    row.appendChild(mk("span","ml-slot",label));
-    const ul=mk("ul","ml-list");
-    mine.filter(m=>m.slot===k).sort((a,b)=>(a.at||0)-(b.at||0)).forEach(m=>{
-      const li=mk("li");
-      const tx=mk("div","ml-text");tx.appendChild(gmLink(m.name,gmSearch(placeQuery({name:m.name},day,[])),"gm ml-name"));
-      if(m.menu)tx.appendChild(mk("div","ml-menu",m.menu));li.appendChild(tx);
-      const x=mk("button","icon-btn del edit-only","✕");x.type="button";x.setAttribute("aria-label",m.name+" 삭제");
-      x.addEventListener("click",()=>{x.disabled=true;write(()=>state.db.doc("meals/"+m.id).delete())});
-      li.appendChild(x);ul.appendChild(li);
-    });
-    const key=date+k;
-    if(mealOpen[key]){
-      const f=mk("form","ml-form");
-      const n=mk("input");n.type="text";n.placeholder="식당 이름";n.maxLength=60;n.setAttribute("aria-label",label+" 식당 이름");
-      const me=mk("input");me.type="text";me.placeholder="대표 메뉴";me.maxLength=60;me.setAttribute("aria-label","대표 메뉴");
-      const ok=mk("button","btn primary","추가");ok.type="submit";const no=mk("button","btn","취소");no.type="button";
-      no.addEventListener("click",()=>{mealOpen[key]=false;renderMeals(date)});
-      f.addEventListener("submit",async e=>{e.preventDefault();const name=n.value.trim();if(!name||!state.db)return;ok.disabled=true;
-        const done=await write(()=>state.db.collection("meals").add({date,slot:k,name,menu:me.value.trim(),at:Date.now()}));
-        ok.disabled=false;if(done){n.value="";me.value="";n.focus()}});
-      const r2=mk("div","ml-f2");r2.append(me,ok,no);f.append(n,r2);ul.appendChild(mk("li","ml-formli")).appendChild(f);
-      setTimeout(()=>n.focus(),0);
-    }else{
-      const add=mk("button","ml-add edit-only","+ 추가");add.type="button";add.setAttribute("aria-label",label+" 식당 후보 추가");
-      add.addEventListener("click",()=>{mealOpen[key]=true;renderMeals(date)});
-      ul.appendChild(mk("li","ml-addli")).appendChild(add);
-    }
-    row.appendChild(ul);box.appendChild(row);
-  });
-}
-const renderAllMeals=()=>DAYS.forEach(d=>renderMeals(d.date));
 /* booking documents */
 state.docs=[];let docsLoaded=false,docUploading=0,editingDoc=null;
 const fmtSize=n=>n<1024*1024?`${Math.max(1,Math.round(n/1024))}KB`:`${(n/1048576).toFixed(1)}MB`;
@@ -1374,7 +1311,7 @@ $("#pack-form").addEventListener("submit",async e=>{
 /* ---------- boot ---------- */
 
 document.querySelectorAll(".pin").forEach(el=>el.outerHTML=PIN);
-drawMap();buildStrip();buildSkeleton();renderFlights();renderAllSpots();renderAllStays();renderAllMeals();renderDocs();renderPack();
+drawMap();buildStrip();buildSkeleton();renderFlights();renderAllSpots();renderAllStays();renderDocs();renderPack();
 
 /* ===== Firebase settings — paste your project's config here (see the setup guide) ===== */
 const FIREBASE_CONFIG = {
@@ -1431,10 +1368,6 @@ async function loadFirebase(){
   db.collection("spots").onSnapshot(snap=>{
     state.spots=snap.docs.map(d=>{const x={id:d.id,...d.data()};if(x.cat)x.cat=catName(x.cat);return x});state.loaded.spots=true;renderAllSpots();
   },()=>setStatus("일정 목록 연결이 끊겼습니다. 페이지를 새로 고침하세요.",true));
-  db.collection("meals").onSnapshot(snap=>{
-    state.meals=snap.docs.map(d=>({id:d.id,...d.data()}));
-    DAYS.forEach(d=>{if(!Object.keys(mealOpen).some(k=>k.startsWith(d.date)&&mealOpen[k]))renderMeals(d.date)});
-  },()=>{});
   db.collection("photos").onSnapshot(snap=>{
     state.photos=snap.docs.map(d=>({id:d.id,...d.data()}));renderAllPhotos();
   },()=>setStatus("사진 연결이 끊겼습니다. 페이지를 새로 고침하세요.",true));
