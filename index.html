@@ -196,6 +196,17 @@ input[type=text]:focus{border-color:var(--accent);outline:none}
 .card form .note-in{flex-basis:100%}
 .card .pnote{color:var(--ink)}
 
+.pack{list-style:none;margin:0;padding:6px 8px;max-height:300px;overflow-y:auto}
+.pack .empty{color:var(--muted);font-size:13px;padding:10px 6px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pitem{display:flex;align-items:center;gap:10px;padding:6px;border-radius:8px}
+.pitem:hover{background:var(--bg)}
+.pitem .check{margin-top:0}
+.pitem.done .check{background:var(--accent);border-color:var(--accent)}
+.pitem.done .check::after{content:"";width:9px;height:5px;border-left:2px solid var(--surface);border-bottom:2px solid var(--surface);transform:translateY(-1px) rotate(-45deg)}
+.pitem .ptx{flex:1;min-width:0;font-size:14.5px;overflow-wrap:anywhere}
+.pitem.done .ptx{text-decoration:line-through;color:var(--muted)}
+.pack-sep{font-size:11.5px;color:var(--muted);padding:8px 6px 2px}
+
 /* attachments */
 .photos{display:flex;flex-direction:column;gap:8px}
 .photos:empty{display:none}
@@ -325,14 +336,12 @@ h1,h2,.route{word-break:keep-all}
     <figure class="mapbox">
       <svg id="map" viewBox="0 0 320 328" role="img" aria-label="여행 경로"></svg>
     </figure>
-    <section class="board" aria-label="여행 메모">
-      <div class="board-head"><h3>여행 메모</h3><div class="bh-right"><span id="board-count"></span><select id="who" aria-label="작성자"><option value="">누구세요?</option><option>호준</option><option>민숙</option><option>지윤</option></select></div></div>
-      <ul class="pins" id="pins" hidden></ul>
-      <ul class="msgs" id="msgs"><li class="empty">불러오는 중…</li></ul>
-      <form class="compose edit-only" id="compose">
-        <button type="button" class="todo-toggle" id="todo-toggle" aria-pressed="false">할 일</button>
-        <input type="text" id="compose-text" maxlength="500" placeholder="함께 보는 사람들에게 메모 남기기" aria-label="메모 입력" autocomplete="off">
-        <button class="btn primary" type="submit">남기기</button>
+    <section class="board" aria-label="준비물">
+      <div class="board-head"><h3>준비물</h3><span id="pack-count"></span></div>
+      <ul class="pack" id="pack"><li class="empty">불러오는 중…</li></ul>
+      <form class="compose edit-only" id="pack-form">
+        <input type="text" id="pack-text" maxlength="80" placeholder="준비물 추가" aria-label="준비물 추가" autocomplete="off">
+        <button class="btn primary" type="submit">추가</button>
       </form>
     </section>
   </header>
@@ -1006,59 +1015,41 @@ function renderDocs(){
   if(!list.length&&!docUploading)ul.appendChild(mk("li","empty",!state.db?"저장소에 연결되면 서류가 보여요.":docsLoaded?"렌터카 계약서, 숙소 예약 확인서 등을 올리세요.":"불러오는 중…"));
 }
 
-/* ---------- memo board ---------- */
-const board={msgs:[],me:null,user:null,names:{},first:true};
-const when=ms=>{const t=new Date(ms);return `${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")}`};
-const PUSH='<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5l4 4-2 1-2.5 2.5.5 3-1.5 1.5L2.5 8.5 4 7l3 .5L9.5 5z"/><path d="M5 11l-2.5 2.5"/></svg>';
-function msgItem(m,compact){
-  const mine=board.me&&m.author===board.me;
-  const li=mk("li","msg"+(mine?" mine":"")+(m.todo?" todo":"")+(m.done?" done":""));
-  const who=mk("div","who");who.append(mk("b",null,(m.author||"가족")+(mine?" (나)":"")),mk("span","when",when(m.at||0)));
-  const body=mk("div","text");
-  if(m.todo){
-    const cb=mk("button","check");cb.type="button";cb.setAttribute("role","checkbox");cb.setAttribute("aria-checked",m.done?"true":"false");cb.setAttribute("aria-label",(m.done?"완료 취소: ":"완료: ")+m.text);
-    cb.disabled=!state.writable;
-    cb.addEventListener("click",()=>write(()=>state.db.doc("board/"+m.id).update({done:!m.done})));
-    body.appendChild(cb);
+/* ---------- packing checklist ---------- */
+const pack={items:[],loaded:false};
+const PACK_DEFAULT=["여권","국제운전면허증","한국 운전면허증","신용카드·체크카드","유로 현금","유심·eSIM","충전기","멀티어댑터 (C타입)","보조배터리","상비약","패딩·방한복","편한 신발","선글라스"];
+function packItem(it){
+  const li=mk("li","pitem"+(it.done?" done":""));
+  const cb=mk("button","check");cb.type="button";cb.setAttribute("role","checkbox");cb.setAttribute("aria-checked",it.done?"true":"false");cb.setAttribute("aria-label",it.text);
+  cb.disabled=!state.writable;cb.addEventListener("click",()=>write(()=>state.db.doc("packing/"+it.id).update({done:!it.done})));
+  const x=mk("button","icon-btn del edit-only","✕");x.type="button";x.setAttribute("aria-label",it.text+" 삭제");
+  x.addEventListener("click",()=>{x.disabled=true;write(()=>state.db.doc("packing/"+it.id).delete())});
+  li.append(cb,mk("span","ptx",it.text),x);return li;
+}
+function renderPack(){
+  const ul=$("#pack");ul.replaceChildren();
+  const all=pack.items.slice().sort((a,b)=>(a.at||0)-(b.at||0)),todo=all.filter(i=>!i.done),done=all.filter(i=>i.done);
+  $("#pack-count").textContent=all.length?`${done.length}/${all.length}`:"";
+  if(!all.length){
+    const li=mk("li","empty");li.append(!state.db?"저장소에 연결되면 준비물이 보여요.":pack.loaded?"아직 준비물이 없어요.":"불러오는 중…");
+    if(state.db&&pack.loaded&&state.writable){const b=mk("button","btn edit-only","기본 준비물 불러오기");b.type="button";
+      b.addEventListener("click",async()=>{b.disabled=true;const t=Date.now();for(let i=0;i<PACK_DEFAULT.length;i++){await write(()=>state.db.collection("packing").add({text:PACK_DEFAULT[i],done:false,at:t+i}))}});li.appendChild(b)}
+    ul.appendChild(li);return;
   }
-  body.appendChild(mk("span","tx",m.text||""));
-  li.append(who,body);
-  const acts=mk("div","macts edit-only");
-  const p=mk("button","icon-btn pin"+(m.pinned?" on":""));p.type="button";p.innerHTML=PUSH;p.title=m.pinned?"고정 해제":"맨 위에 고정";p.setAttribute("aria-label",p.title);
-  p.addEventListener("click",()=>{p.disabled=true;write(()=>state.db.doc("board/"+m.id).update({pinned:!m.pinned}))});
-  acts.appendChild(p);
-  if(mine){const x=mk("button","icon-btn del","✕");x.type="button";x.setAttribute("aria-label","메모 삭제");
-    x.addEventListener("click",()=>{x.disabled=true;write(()=>state.db.doc("board/"+m.id).delete())});acts.appendChild(x)}
-  li.appendChild(acts);
-  return li;
+  todo.forEach(i=>ul.appendChild(packItem(i)));
+  if(done.length){ul.appendChild(mk("li","pack-sep","챙김"));done.forEach(i=>ul.appendChild(packItem(i)))}
 }
-async function renderBoard(){
-  const ul=$("#msgs"),pins=$("#pins");
-  const atBottom=ul.scrollHeight-ul.scrollTop-ul.clientHeight<40;
-  const pinned=board.msgs.filter(m=>m.pinned),rest=board.msgs.filter(m=>!m.pinned);
-  const open=board.msgs.filter(m=>m.todo&&!m.done).length;
-  $("#board-count").textContent=open?`할 일 ${open}`:"";
-  pins.replaceChildren(...pinned.map(m=>msgItem(m,true)));pins.hidden=!pinned.length;
-  ul.replaceChildren();
-  if(!rest.length){ul.appendChild(mk("li","empty",state.db?(pinned.length?"다른 메모가 없습니다.":"아직 메모가 없습니다."):"저장소에 연결되면 메모가 보여요."))}
-  else rest.forEach(m=>ul.appendChild(msgItem(m)));
-  if(atBottom||board.first){ul.scrollTop=ul.scrollHeight;board.first=false}
-}
-let todoMode=false;
-$("#todo-toggle").addEventListener("click",e=>{todoMode=!todoMode;e.currentTarget.setAttribute("aria-pressed",String(todoMode));$("#compose-text").placeholder=todoMode?"할 일 추가 (예: 알함브라 예약)":"함께 보는 사람들에게 메모 남기기";$("#compose-text").focus()});
-$("#compose").addEventListener("submit",async e=>{
-  e.preventDefault();const inp=$("#compose-text"),text=inp.value.trim();if(!text||!state.db)return;
-  if(!board.me){setStatus("메모 칸 오른쪽 위에서 이름을 먼저 골라 주세요.",true);$("#who").focus();return}
+$("#pack-form").addEventListener("submit",async e=>{
+  e.preventDefault();const inp=$("#pack-text"),text=inp.value.trim();if(!text||!state.db)return;
   const btn=e.target.querySelector('button[type="submit"]');btn.disabled=true;
-  const doc={text,author:board.me||"",at:Date.now()};if(todoMode){doc.todo=true;doc.done=false}
-  const ok=await write(()=>state.db.collection("board").add(doc));
-  btn.disabled=false;if(ok){inp.value="";if(todoMode){todoMode=false;$("#todo-toggle").setAttribute("aria-pressed","false");inp.placeholder="함께 보는 사람들에게 메모 남기기"}const ul=$("#msgs");ul.scrollTop=ul.scrollHeight}
+  const ok=await write(()=>state.db.collection("packing").add({text,done:false,at:Date.now()}));
+  btn.disabled=false;if(ok){inp.value="";inp.focus()}
 });
 
 /* ---------- boot ---------- */
 
 document.querySelectorAll(".pin").forEach(el=>el.outerHTML=PIN);
-drawMap();buildStrip();buildSkeleton();renderFlights();renderAllSpots();renderAllStays();renderDocs();
+drawMap();buildStrip();buildSkeleton();renderFlights();renderAllSpots();renderAllStays();renderDocs();renderPack();
 
 /* ===== Firebase settings — paste your project's config here (see the setup guide) ===== */
 const FIREBASE_CONFIG = {
@@ -1073,15 +1064,8 @@ const FIREBASE_CONFIG = {
 const TRIP_ID = "family-4f5553729d55ee3cd809";
 const SEED = {"spots": [{"id": "seed-s1", "date": "2027-01-14", "name": "렌터카 픽업", "order": 10, "cat": "메모", "area": "마드리드", "lat": null, "lng": null}, {"id": "seed-s2", "date": "2027-01-30", "name": "알함브라 궁전", "order": 10, "cat": "관광명소", "area": "그라나다", "lat": 37.1761, "lng": -3.5881}, {"id": "seed-s3", "date": "2027-02-01", "name": "톨레도 대성당", "order": 10, "cat": "관광명소", "area": "톨레도", "lat": 39.857, "lng": -4.0237}], "stays": [{"id": "2027-01-18", "name": "부사코 팰리스 호텔", "memo": ""}, {"id": "2027-01-23", "name": "nQn Aparts & Suites Sevilla", "memo": ""}, {"id": "2027-01-26", "name": "론다 파라도르", "memo": ""}, {"id": "2027-02-01", "name": "톨레도 파라도르", "memo": ""}], "board": [{"id": "seed-b1", "at": 1791605243877, "author": "지윤", "pinned": true, "text": "번복 금지"}, {"id": "seed-b2", "at": 1791609548150, "author": "지윤", "todo": true, "done": false, "text": "알함브라 예약"}, {"id": "seed-b3", "at": 1791609581366, "author": "지윤", "todo": true, "done": false, "text": "렌터카 예약"}]};
 
-(()=>{
-  // who is writing memos on this phone
-  const who=$("#who");try{board.me=localStorage.getItem("memoName")||null}catch(_){}
-  if(board.me)who.value=board.me;
-  who.addEventListener("change",()=>{board.me=who.value||null;try{localStorage.setItem("memoName",who.value)}catch(_){}setStatus("");renderBoard()});
-})();
-
 (async()=>{
-  if(!FIREBASE_CONFIG||!window.firebase){setReadOnly("저장소(Firebase)가 아직 연결되지 않았습니다. 설정 안내를 따라 FIREBASE_CONFIG를 넣어 주세요.");state.loaded.spots=state.loaded.stays=true;renderAllSpots();renderAllStays();renderBoard();renderDocs();return}
+  if(!FIREBASE_CONFIG||!window.firebase){setReadOnly("저장소(Firebase)가 아직 연결되지 않았습니다. 설정 안내를 따라 FIREBASE_CONFIG를 넣어 주세요.");state.loaded.spots=state.loaded.stays=true;renderAllSpots();renderAllStays();renderPack();renderDocs();return}
   firebase.initializeApp(FIREBASE_CONFIG);
   const fs=firebase.firestore(),root=fs.collection("trips").doc(TRIP_ID);
   const db={collection:p=>root.collection(p),doc:p=>{const [c,id]=p.split("/");return root.collection(c).doc(id)}};
@@ -1095,9 +1079,9 @@ const SEED = {"spots": [{"id": "seed-s1", "date": "2027-01-14", "name": "렌터�
       b.set(flag,{at:Date.now()});await b.commit();
     }
   }catch(e){setStatus("저장소에 연결하지 못했습니다. Firestore 규칙과 설정을 확인해 주세요.",true)}
-  db.collection("board").orderBy("at","desc").limit(200).onSnapshot(snap=>{
-    board.msgs=snap.docs.map(d=>({id:d.id,...d.data()})).reverse();renderBoard();
-  },()=>setStatus("메모 연결이 끊겼습니다. 페이지를 새로 고침하세요.",true));
+  db.collection("packing").onSnapshot(snap=>{
+    pack.items=snap.docs.map(d=>({id:d.id,...d.data()}));pack.loaded=true;renderPack();
+  },()=>setStatus("준비물 연결이 끊겼습니다. 페이지를 새로 고침하세요.",true));
   db.collection("spots").onSnapshot(snap=>{
     state.spots=snap.docs.map(d=>({id:d.id,...d.data()}));state.loaded.spots=true;renderAllSpots();
   },()=>setStatus("일정 목록 연결이 끊겼습니다. 페이지를 새로 고침하세요.",true));
