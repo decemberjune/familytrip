@@ -194,7 +194,9 @@ input[type=text]:focus{border-color:var(--accent);outline:none}
 .suggest li.note:hover{background:none}
 
 .card form .note-in{flex-basis:100%}
-.opt-check{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted);margin-right:auto;cursor:pointer}
+.card form .opt-check{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-right:auto;cursor:pointer;white-space:nowrap;flex:1 1 auto;min-width:0}
+.card form .opt-check input{flex:none;width:16px;height:16px;min-width:0;margin:0}
+.card form .btn{align-self:center}
 .card.optional{border-style:dashed;background:transparent}
 .card.optional .pname{color:var(--muted)}
 .opt-item .pin-num{background:var(--bg);color:var(--cat);box-shadow:inset 0 0 0 1.5px var(--cat)}
