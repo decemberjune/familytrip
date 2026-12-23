@@ -449,11 +449,26 @@ const gmDir=stops=>{const p=stops.map(x=>EN[x]||x);let u="https://www.google.com
 const gmLink=(text,href,cls="gm")=>{const a=mk("a",cls,text);a.href=href;a.target="_blank";a.rel="noopener";return a};
 const dayCities=d=>[...new Set([...(d.r||[]),d.city].filter(Boolean))];
 // search text for a place: "<city> <name>", city taken from that day's route (e.g. 살라망카 마요르 광장)
-const placeQuery=(s,d)=>{
+const placeQuery=(s,d,list)=>{
   const dc=dayCities(d),name=s.name;
   if(dc.some(c=>name.includes(c)))return name;
-  const city=(s.area&&dc.includes(s.area))?s.area:(d.city&&dc.includes(d.city)?d.city:dc[dc.length-1]);
-  return city?`${city} ${name}`:name;
+  if(dc.length<2)return dc[0]?`${dc[0]} ${name}`:name;
+  // travel day: skip the departure city, then find which stop this place belongs to
+  const r=d.r||[],stops=r.length>1&&r[0]===r[r.length-1]?dc:dc.slice(1);
+  const sure=x=>{
+    const inName=stops.find(c=>x.name.includes(c));if(inName)return inName;
+    const hits=stops.filter(c=>PLACES.some(p=>p[0]===c&&(p[1]===x.name||p[1]===`${c} ${x.name}`)));
+    if(hits.length===1)return hits[0];
+    if(hasPos(x)){let best=null,bd=1e9;stops.forEach(c=>{const p=PTS.find(q=>q.n===c);if(!p)return;const dd=Math.hypot(p.lat-x.lat,p.lon-x.lng);if(dd<bd){bd=dd;best=c}});if(best&&bd<0.3)return best}
+    return null;
+  };
+  let city=sure(s);
+  if(!city&&list){
+    const i=list.indexOf(s);
+    for(let k=1;k<list.length&&!city;k++){const a=list[i-k],b=list[i+k];city=(a&&sure(a))||(b&&sure(b))}
+  }
+  if(!city)city=stops.includes(d.city)?d.city:stops[0];
+  return `${city} ${name}`;
 };
 const spotQuery=(name,d)=>{const c=d.r.find(x=>name.includes(x))||d.city||d.r[d.r.length-1];return `${name}, ${EN[c]||c}`};
 const PTS=[
@@ -870,7 +885,7 @@ function renderSpots(date){
     li.appendChild(isMemo?mk("span","pin-dot"):s.optional?mk("span","pin-dot hollow"):mk("span","pin-num",String(++n)));
     const card=mk("div","card"+(isMemo?" memo":"")+(s.optional?" optional":""));if(s.optional)li.classList.add("opt-item");
     const main=mk("div","main");
-    main.appendChild(isMemo?mk("span","pname",s.name):gmLink(s.name,gmSearch(placeQuery(s,day)),"gm pname"));
+    main.appendChild(isMemo?mk("span","pname",s.name):gmLink(s.name,gmSearch(placeQuery(s,day,list)),"gm pname"));
     {
       const sub=mk("span","psub");
       if(s.optional)sub.appendChild(mk("span","opt-tag","선택"));
