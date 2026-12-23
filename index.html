@@ -949,7 +949,7 @@ function editStay(g){
   const n=mk("input");n.type="text";n.id="stay-name-"+g.key;n.placeholder="숙소 이름";n.value=v.name;n.maxLength=100;n.setAttribute("aria-label","숙소 이름");
   const fmtIn=(raw,cur)=>{if(cur==="EUR"){let t=raw.replace(/[^\d.]/g,"");const k=t.indexOf(".");if(k>=0)t=t.slice(0,k+1)+t.slice(k+1).replace(/\./g,"").slice(0,2);const [a,b]=t.split(".");return (a?Number(a).toLocaleString("ko-KR"):(b!==undefined?"0":""))+(b!==undefined?"."+b:"")}const d=raw.replace(/[^\d]/g,"");return d?Number(d).toLocaleString("ko-KR"):""};
   const priceRow=mk("div","st-price-row");
-  const cur=mk("select");cur.id="stay-cur-"+g.key;cur.setAttribute("aria-label","통화");[["KRW","원"],["EUR","€ 유로"]].forEach(([val,label])=>{const o=mk("option",null,label);o.value=val;cur.appendChild(o)});cur.value=v.currency||"KRW";
+  const cur=mk("select");cur.id="stay-cur-"+g.key;cur.setAttribute("aria-label","통화");[["EUR","€ 유로"],["KRW","원"]].forEach(([val,label])=>{const o=mk("option",null,label);o.value=val;cur.appendChild(o)});cur.value=v.price?(v.currency||"KRW"):"EUR"; // new amounts start in euro; saved amounts keep their currency
   const p=mk("input");p.type="text";p.inputMode="decimal";p.id="stay-price-"+g.key;p.placeholder="금액";p.setAttribute("aria-label","금액");p.className="st-price-in";
   p.value=v.price?fmtIn(String(v.price),cur.value):"";
   p.addEventListener("input",()=>{p.value=fmtIn(p.value,cur.value)});cur.addEventListener("change",()=>{p.value=fmtIn(p.value,cur.value)});
