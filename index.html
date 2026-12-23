@@ -617,12 +617,11 @@ const catName=c=>CAT_ALIAS[c]||c;
 const catKey=c=>(CATS.find(x=>x[0]===c)||["","etc"])[1];
 // one pasted line → {name, cat}; strips list marks, reads a trailing category ("마요르 광장 · 관광명소")
 function parseLine(line){
-  let t=line.trim().replace(/^([-•·*▪︎◦]|\d{1,2}[.)]|[①-⑳])\s*/,"").trim();
-  let cat="";
-  const parts=t.split(/\s*(?:\t|\||\s[·\-\/]\s)\s*/).filter(Boolean);
-  if(parts.length>1){const c=catName(parts[parts.length-1]);if(CATS.some(x=>x[0]===c)){cat=c;parts.pop()}}
-  if(parts.length>1&&parts.join("").length>0)t=parts[0];else t=parts[0]||"";
-  return {name:t.slice(0,80),cat};
+  const t=line.trim().replace(/^([-•·*▪︎◦]|\d{1,2}[.)]|[①-⑳])\s*/,"").trim();
+  const parts=t.split(/\s*(?:\t|\||\s[·\/]\s|\s-\s)\s*/).filter(Boolean);
+  const name=(parts.shift()||"").slice(0,80);let cat="",optional=false;const rest=[];
+  parts.forEach(x=>{const c=catName(x);if(!cat&&CATS.some(k=>k[0]===c))cat=c;else if(x==="선택")optional=true;else rest.push(x)});
+  return {name,cat,optional,note:rest.join(", ").slice(0,120)};
 }
 function catSelect(id,value,auto){
   const sel=mk("select");sel.id=id;sel.setAttribute("aria-label","종류");
@@ -869,7 +868,7 @@ function addForm(date){
     let max=Math.max(0,...state.spots.filter(x=>x.date===date).map(x=>x.order||0));
     for(const it of L){
       const cat=it.cat||sel.value;let ref=null;max+=10;
-      const ok=await write(async()=>{ref=await state.db.collection("spots").add({date,name:it.name,order:max,cat})});
+      const ok=await write(async()=>{const d={date,name:it.name,order:max,cat};if(it.note)d.note=it.note;if(it.optional)d.optional=true;ref=await state.db.collection("spots").add(d)});
       if(!ok)break;if(ref)enrich(ref.id,it.name,date,cat||null);
     }
     close();sel.value="";
