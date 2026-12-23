@@ -271,28 +271,27 @@ input[type=text]:focus{border-color:var(--accent);outline:none}
 
 /* attachments */
 .photos{display:flex;flex-direction:column;gap:8px}
-.meals{max-width:600px;margin-top:8px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--c-food) 6%,var(--surface));display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.ml-row{display:flex;flex-direction:column;gap:2px;min-width:0}
-.ml-row+.ml-row{border-left:1px solid color-mix(in srgb,var(--c-food) 18%,transparent);padding-left:12px}
-.ml-hd{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
-.ml-slot{font-size:12.5px;font-weight:600;color:var(--c-food);line-height:20px}
+.meals{max-width:600px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.ml-head{font-size:12px;color:var(--muted);letter-spacing:.02em;margin-bottom:6px}
+.ml-row{display:grid;grid-template-columns:2.6em 1fr;align-items:start;gap:8px;padding:4px 0}
+.ml-row+.ml-row{border-top:1px dashed var(--line);padding-top:7px;margin-top:3px}
+.ml-slot{font-size:13px;font-weight:600;color:var(--c-food);line-height:26px}
 .ml-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;min-width:0}
 .ml-list li{display:flex;align-items:flex-start;gap:8px;min-height:26px}
-.ml-list li+li:not(.ml-addli):not(.ml-formli){border-top:1px solid color-mix(in srgb,var(--c-food) 12%,transparent)}
+.ml-list li+li:not(.ml-addli):not(.ml-formli){border-top:1px solid var(--bg);padding-top:4px}
 .ml-text{flex:1;min-width:0;padding:3px 0}
-.ml-name{font-size:13.5px;font-weight:600;color:var(--ink);line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+.ml-name{font-size:14.5px;font-weight:600;color:var(--ink);line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
 .ml-name:hover{color:var(--accent)}
-.ml-menu{font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:1px;word-break:keep-all;overflow-wrap:anywhere}
+.ml-menu{font-size:13px;color:var(--muted);line-height:1.45;margin-top:1px;word-break:keep-all;overflow-wrap:anywhere}
 .ml-list .icon-btn{flex:none;margin-top:3px}
-.ml-add{border:0;background:none;padding:0;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer;line-height:24px}
+.ml-add{border:0;background:none;padding:0;font:inherit;font-size:13px;color:var(--muted);cursor:pointer;line-height:26px}
 .ml-add:hover{color:var(--accent)}
 .ml-form{display:flex;flex-direction:column;gap:6px;width:100%;padding:4px 0 2px}
-.ml-f2{display:flex;flex-wrap:wrap;gap:6px}
-.ml-f2 input{flex:1 1 100%;min-width:0;width:0}
-.ml-form input{font-size:13.5px;padding:5px 8px}
-.ml-f2 .btn{flex:1;padding-inline:6px}
+.ml-f2{display:flex;gap:6px}
+.ml-f2 input{flex:1;min-width:0;width:0}
+.ml-f2 .btn{flex:none}
 .ro .meals.empty{display:none}
-.ro .ml-row.none{visibility:hidden}
+.ro .ml-row.none{display:none}
 .route .cam{margin-left:auto;align-self:center;color:var(--muted)}
 .photos:empty{display:none}
 .photo{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}
@@ -1221,9 +1220,10 @@ function renderMeals(date){
   const box=document.getElementById("ml"+date);if(!box)return;
   const day=DAYS.find(d=>d.date===date),mine=state.meals.filter(m=>m.date===date);
   box.replaceChildren();box.classList.toggle("empty",!mine.length);
+  box.appendChild(mk("div","ml-head","식당 후보"));
   SLOTS.forEach(([k,label])=>{
     const row=mk("div","ml-row"+(mine.some(m=>m.slot===k)?"":" none"));
-    const hd=mk("div","ml-hd");hd.appendChild(mk("span","ml-slot",label+" 후보"));row.appendChild(hd);
+    row.appendChild(mk("span","ml-slot",label));
     const ul=mk("ul","ml-list");
     mine.filter(m=>m.slot===k).sort((a,b)=>(a.at||0)-(b.at||0)).forEach(m=>{
       const li=mk("li");
@@ -1248,7 +1248,7 @@ function renderMeals(date){
     }else{
       const add=mk("button","ml-add edit-only","+ 추가");add.type="button";add.setAttribute("aria-label",label+" 식당 후보 추가");
       add.addEventListener("click",()=>{mealOpen[key]=true;renderMeals(date)});
-      hd.appendChild(add);
+      ul.appendChild(mk("li","ml-addli")).appendChild(add);
     }
     row.appendChild(ul);box.appendChild(row);
   });
