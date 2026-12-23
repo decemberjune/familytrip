@@ -404,6 +404,14 @@ const EN={"마드리드":"Madrid, Spain","세고비아":"Segovia, Spain","살라
 const gmSearch=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
 const gmDir=stops=>{const p=stops.map(x=>EN[x]||x);let u="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin="+encodeURIComponent(p[0])+"&destination="+encodeURIComponent(p[p.length-1]);if(p.length>2)u+="&waypoints="+encodeURIComponent(p.slice(1,-1).join("|"));return u};
 const gmLink=(text,href,cls="gm")=>{const a=mk("a",cls,text);a.href=href;a.target="_blank";a.rel="noopener";return a};
+const dayCities=d=>[...new Set([...(d.r||[]),d.city].filter(Boolean))];
+// search text for a place: "<city> <name>", city taken from that day's route (e.g. 살라망카 마요르 광장)
+const placeQuery=(s,d)=>{
+  const dc=dayCities(d),name=s.name;
+  if(dc.some(c=>name.includes(c)))return name;
+  const city=(s.area&&dc.includes(s.area))?s.area:(d.city&&dc.includes(d.city)?d.city:dc[dc.length-1]);
+  return city?`${city} ${name}`:name;
+};
 const spotQuery=(name,d)=>{const c=d.r.find(x=>name.includes(x))||d.city||d.r[d.r.length-1];return `${name}, ${EN[c]||c}`};
 const PTS=[
  {n:"마드리드",lat:40.4167,lon:-3.7033,c:"es",big:1,dx:8,dy:-6,a:"start"},
@@ -777,7 +785,8 @@ function addForm(date){
 /* fill category and position from the built-in place list when the name matches */
 async function enrich(id,name,date,fixedCat){
   if(fixedCat==="메모")return;
-  const n=norm(name),p=PLACES.find(x=>norm(x[1])===n)||PLACES.find(x=>norm(x[1]).includes(n)&&n.length>=3);
+  const dc=dayCities(DAYS.find(d=>d.date===date)),n=norm(name),here=PLACES.filter(x=>dc.includes(x[0]));
+  const p=here.find(x=>norm(x[1])===n)||here.find(x=>norm(x[1]).includes(n)&&n.length>=3)||PLACES.find(x=>norm(x[1])===n);
   const upd=p?{area:p[0],lat:p[3],lng:p[4]}:{lat:null,lng:null};
   if(!fixedCat)upd.cat=p?p[2]:"기타";
   if(state.spots.some(x=>x.id===id))await write(()=>state.db.doc("spots/"+id).update(upd));
@@ -817,7 +826,7 @@ function renderSpots(date){
     li.appendChild(isMemo?mk("span","pin-dot"):s.optional?mk("span","pin-dot hollow"):mk("span","pin-num",String(++n)));
     const card=mk("div","card"+(isMemo?" memo":"")+(s.optional?" optional":""));if(s.optional)li.classList.add("opt-item");
     const main=mk("div","main");
-    main.appendChild(isMemo?mk("span","pname",s.name):gmLink(s.name,gmSearch(s.area?`${s.name}, ${s.area}`:spotQuery(s.name,day)),"gm pname"));
+    main.appendChild(isMemo?mk("span","pname",s.name):gmLink(s.name,gmSearch(placeQuery(s,day)),"gm pname"));
     {
       const sub=mk("span","psub");
       if(s.optional)sub.appendChild(mk("span","opt-tag","선택"));
