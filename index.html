@@ -937,7 +937,7 @@ function renderStay(g){
     if(v.onsite)row.appendChild(mk("span","st-tag onsite","현장 결제"));
   }
   if(v.parking)row.appendChild(mk("span","st-tag parking","주차 포함"));
-  else if(v.parkFee){const t=mk("span","st-tag parkfee");t.append("주차비 ",mk("span","num",money(v.parkFee,"EUR")));row.appendChild(t)}
+  else if(v.parkFee){const t=mk("span","st-tag parkfee");t.append("주차 ",mk("span","num",money(v.parkFee,"EUR")));row.appendChild(t)}
   if(v.breakfast)row.appendChild(mk("span","st-tag breakfast","조식 포함"));
   if(v.price)row.appendChild(mk("span","st-price",money(v.price,v.currency)));
   if(row.childNodes.length)lod.appendChild(row);
