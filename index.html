@@ -194,6 +194,11 @@ input[type=text]:focus{border-color:var(--accent);outline:none}
 .suggest li.note:hover{background:none}
 
 .card form .note-in{flex-basis:100%}
+.opt-check{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted);margin-right:auto;cursor:pointer}
+.card.optional{border-style:dashed;background:transparent}
+.card.optional .pname{color:var(--muted)}
+.opt-item .pin-num{background:var(--bg);color:var(--cat);box-shadow:inset 0 0 0 1.5px var(--cat)}
+.opt-tag{font-size:11px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-right:5px}
 .card .pnote{color:var(--ink)}
 
 .ptabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px 10px 0}
@@ -808,11 +813,12 @@ function renderSpots(date){
     if(!isMemo)prev=s;
     const li=mk("li");li.style.setProperty("--cat",`var(--c-${isMemo?"memo":catKey(s.cat)})`);
     li.appendChild(isMemo?mk("span","pin-dot"):mk("span","pin-num",String(++n)));
-    const card=mk("div","card"+(isMemo?" memo":""));
+    const card=mk("div","card"+(isMemo?" memo":"")+(s.optional?" optional":""));if(s.optional)li.classList.add("opt-item");
     const main=mk("div","main");
     main.appendChild(isMemo?mk("span","pname",s.name):gmLink(s.name,gmSearch(s.area?`${s.name}, ${s.area}`:spotQuery(s.name,day)),"gm pname"));
     {
       const sub=mk("span","psub");
+      if(s.optional)sub.appendChild(mk("span","opt-tag","예비"));
       if(!isMemo&&s.cat)sub.appendChild(mk("span","c",s.cat));
       if(s.note){if(sub.childNodes.length)sub.append(" · ");sub.appendChild(mk("span","pnote",s.note))}
       if(sub.childNodes.length)main.appendChild(sub);
@@ -843,6 +849,7 @@ function editSpot(card,s){
   const inp=mk("input");inp.type="text";inp.id="edit-"+s.id;inp.value=s.name;inp.maxLength=80;inp.setAttribute("aria-label","이름");
   const sel=catSelect("editcat-"+s.id,s.cat||"기타",false);
   const nt=mk("input");nt.type="text";nt.id="editnote-"+s.id;nt.value=s.note||"";nt.maxLength=120;nt.placeholder="메모 (예: 10시 입장, 예약번호)";nt.setAttribute("aria-label","메모");nt.className="note-in";
+  const optL=mk("label","opt-check"),opt=mk("input");opt.type="checkbox";opt.id="editopt-"+s.id;opt.checked=!!s.optional;optL.append(opt," 예비 일정");
   const ok=mk("button","btn primary","저장");ok.type="submit";
   const cancel=mk("button","btn","취소");cancel.type="button";
   const done=()=>{state.editingSpot=null;renderSpots(s.date)};
@@ -851,12 +858,12 @@ function editSpot(card,s){
   f.addEventListener("submit",async e=>{e.preventDefault();
     const v=inp.value.trim(),c=sel.value;if(!v){done();return}
     ok.disabled=true;
-    const renamed=v!==s.name,body={name:v,cat:c,note:nt.value.trim()};
+    const renamed=v!==s.name,body={name:v,cat:c,note:nt.value.trim(),optional:opt.checked};
     if(c==="메모"){body.lat=null;body.lng=null}
     await write(()=>state.db.doc("spots/"+s.id).update(body));done();
     if(renamed&&c!=="메모")enrich(s.id,v,s.date,c);
   });
-  f.append(inp,sel,nt,ok,cancel);card.appendChild(f);inp.focus();inp.select();
+  f.append(inp,sel,nt,optL,ok,cancel);card.appendChild(f);inp.focus();inp.select();
 }
 
 function renderStay(g){
