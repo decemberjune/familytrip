@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2456B8">
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>html,body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>스페인·포르투갈 겨울 여행</title>
 
@@ -1178,8 +1176,18 @@ const FIREBASE_CONFIG = {
 const TRIP_ID = "family-4f5553729d55ee3cd809";
 const SEED = {"spots": [{"id": "seed-s1", "date": "2027-01-14", "name": "렌터카 픽업", "order": 10, "cat": "메모", "area": "마드리드", "lat": null, "lng": null}, {"id": "seed-s2", "date": "2027-01-30", "name": "알함브라 궁전", "order": 10, "cat": "관광명소", "area": "그라나다", "lat": 37.1761, "lng": -3.5881}, {"id": "seed-s3", "date": "2027-02-01", "name": "톨레도 대성당", "order": 10, "cat": "관광명소", "area": "톨레도", "lat": 39.857, "lng": -4.0237}], "stays": [{"id": "2027-01-18", "name": "부사코 팰리스 호텔", "memo": ""}, {"id": "2027-01-23", "name": "nQn Aparts & Suites Sevilla", "memo": ""}, {"id": "2027-01-26", "name": "론다 파라도르", "memo": ""}, {"id": "2027-02-01", "name": "톨레도 파라도르", "memo": ""}], "board": [{"id": "seed-b1", "at": 1791605243877, "author": "지윤", "pinned": true, "text": "번복 금지"}, {"id": "seed-b2", "at": 1791609548150, "author": "지윤", "todo": true, "done": false, "text": "알함브라 예약"}, {"id": "seed-b3", "at": 1791609581366, "author": "지윤", "todo": true, "done": false, "text": "렌터카 예약"}]};
 
+/* load the Firebase library, from a second address if the first is blocked (some phones and in-app browsers block gstatic) */
+const loadScript=src=>new Promise((ok,no)=>{const t=document.createElement("script");t.src=src;t.onload=ok;t.onerror=no;document.head.appendChild(t)});
+async function loadFirebase(){
+  const hosts=["https://www.gstatic.com/firebasejs/10.12.2/","https://cdn.jsdelivr.net/npm/firebase@10.12.2/","https://unpkg.com/firebase@10.12.2/"];
+  for(const h of hosts){
+    try{if(!window.firebase)await loadScript(h+"firebase-app-compat.js");if(!window.firebase?.firestore)await loadScript(h+"firebase-firestore-compat.js");if(window.firebase?.firestore)return true}catch(_){}
+  }
+  return !!window.firebase?.firestore;
+}
 (async()=>{
-  if(!FIREBASE_CONFIG||!window.firebase){setReadOnly("저장소(Firebase)가 아직 연결되지 않았습니다. 설정 안내를 따라 FIREBASE_CONFIG를 넣어 주세요.");state.loaded.spots=state.loaded.stays=true;renderAllSpots();renderAllStays();renderPack();renderDocs();return}
+  if(FIREBASE_CONFIG&&!window.firebase?.firestore){setStatus("저장소에 연결하는 중…");await loadFirebase();setStatus("")}
+  if(!FIREBASE_CONFIG||!window.firebase){setReadOnly(FIREBASE_CONFIG?"저장소에 연결하지 못했어요. 인터넷 연결을 확인하고, 카카오톡 등 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.":"저장소(Firebase)가 아직 연결되지 않았습니다.");state.loaded.spots=state.loaded.stays=true;renderAllSpots();renderAllStays();renderPack();renderDocs();return}
   firebase.initializeApp(FIREBASE_CONFIG);
   const fs=firebase.firestore(),root=fs.collection("trips").doc(TRIP_ID);
   const db={collection:p=>root.collection(p),doc:p=>{const [c,id]=p.split("/");return root.collection(c).doc(id)}};
