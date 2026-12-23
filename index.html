@@ -95,8 +95,22 @@ button,input{font:inherit;color:inherit}
 .lodging .name.empty{font-weight:400;color:var(--muted)}
 .lodging .memo{font-size:13px;color:var(--muted);flex-basis:100%;overflow-wrap:anywhere}
 .lodging .memo:empty{display:none}
+.lodging.filled{flex-direction:column;align-items:stretch;gap:6px;padding:10px 6px 10px 14px}
+.st-top{display:flex;align-items:center;gap:6px}
+.st-top .name{flex:1;font-size:15px}
+.st-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.st-tag{font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.st-tag.booked{background:var(--pt-soft);color:var(--pt);border-color:transparent}
+.st-tag.paid{background:color-mix(in srgb,var(--c-shop) 14%,transparent);color:var(--c-shop);border-color:transparent}
+.st-price{margin-left:auto;font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.lodging.filled .memo{font-size:13px}
 .lodging form{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%}
-.lodging form input{flex:1 1 220px;min-width:0}
+.lodging form input[type=text]{flex:1 1 100%;min-width:0}
+.lodging form .st-price-in{font-family:var(--mono)}
+.st-checks{display:flex;flex-wrap:wrap;gap:4px 14px;flex-basis:100%;font-size:13px;color:var(--ink)}
+.st-checks label{display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}
+.st-checks input{margin:0;width:16px;height:16px}
+.st-btns{display:flex;gap:6px;justify-content:flex-end;flex-basis:100%}
 
 .day{display:grid;grid-template-columns:76px minmax(0,1fr);gap:18px;padding-block:16px;border-bottom:1px solid var(--line);scroll-margin-top:64px}
 .date{display:flex;flex-wrap:wrap;align-items:baseline;align-content:flex-start;gap:2px 5px}
@@ -224,6 +238,7 @@ input[type=text]:focus{border-color:var(--accent);outline:none}
 
 /* attachments */
 .photos{display:flex;flex-direction:column;gap:8px}
+.route .cam{margin-left:auto;align-self:center;color:var(--muted)}
 .photos:empty{display:none}
 .photo{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}
 .photo img{display:block;width:100%;height:auto;cursor:zoom-in}
@@ -525,6 +540,10 @@ function buildSkeleton(){
       const body=mk("div","body");
       const route=mk("div","route");
       d.r.forEach((p,i)=>{if(i)route.appendChild(mk("span","arrow","→"));const opt=(d.opt||[]).includes(p);const a=gmLink(p,gmSearch(EN[p]||p));if(opt){const w=mk("span","opt");w.append("(",a,")");route.appendChild(w)}else route.appendChild(a)});
+      const cam=mk("label","icon-btn cam edit-only");cam.title="사진 추가";cam.setAttribute("aria-label",f.md+" 사진 추가");cam.innerHTML=CAMERA;
+      const fi=mk("input");fi.type="file";fi.accept="image/*";fi.hidden=true;fi.id="photo-"+d.date;cam.htmlFor=fi.id;
+      fi.addEventListener("change",()=>{const file=fi.files[0];fi.value="";if(file)addPhoto(d.date,file)});
+      route.append(cam,fi);
       body.appendChild(route);
       if(d.legs){
         const t=d.legs.reduce((a,l)=>[a[0]+l[2],a[1]+l[3]],[0,0]);
@@ -759,10 +778,7 @@ function addForm(date){
   const inp=mk("input");inp.type="text";inp.id="add-"+date;inp.placeholder="일정 추가";inp.maxLength=80;inp.setAttribute("aria-label","일정 추가");
   const sel=catSelect("addcat-"+date,"",true);
   const b=mk("button","btn","추가");b.type="submit";
-  const cam=mk("label","icon-btn cam");cam.title="사진 추가";cam.setAttribute("aria-label","사진 추가");cam.innerHTML=CAMERA;
-  const fi=mk("input");fi.type="file";fi.accept="image/*";fi.hidden=true;fi.id="photo-"+date;cam.htmlFor=fi.id;
-  fi.addEventListener("change",()=>{const file=fi.files[0];fi.value="";if(file)addPhoto(date,file)});
-  f.append(inp,sel,b,cam,fi);
+  f.append(inp,sel,b);
   const day=DAYS.find(d=>d.date===date);
   attachSuggest(f,inp,{cities:[...new Set([...day.r,day.city].filter(Boolean))]},async it=>{
     if(!state.db)return;
@@ -877,34 +893,59 @@ function editSpot(card,s){
   f.append(inp,sel,nt,optL,ok,cancel);card.appendChild(f);inp.focus();inp.select();
 }
 
+/* stays: name, tags (예약·결제·조식), price, memo.
+   Older entries kept everything in name/memo text, so read tags and price out of that text until they are edited. */
+const STAY_FLAGS=[["booked","예약 완료"],["paid","결제 완료"],["breakfast","조식 포함"]];
+function stayView(st){
+  if("booked" in st||"paid" in st||"breakfast" in st||"price" in st)return {name:st.name||"",price:st.price||"",memo:st.memo||"",booked:!!st.booked,paid:!!st.paid,breakfast:!!st.breakfast};
+  let name=st.name||"",memo=st.memo||"";const all=name+" "+memo;
+  const v={booked:/예약\s*완료/.test(all),paid:/결제\s*완료/.test(all),breakfast:/조식\s*포함/.test(all),price:""};
+  const pm=memo.match(/([\d,]+)\s*원/);if(pm){v.price=pm[1].replace(/,/g,"");memo=memo.replace(pm[0],"")}
+  const strip=t=>t.replace(/\(([^)]*)\)/g,(m,inner)=>{const rest=inner.split(/[,·]/).map(x=>x.trim()).filter(x=>x&&!/예약\s*완료|결제\s*완료|조식\s*포함/.test(x));return rest.length?`(${rest.join(", ")})`:""}).replace(/\s{2,}/g," ").trim();
+  v.name=strip(name);v.memo=strip(memo);return v;
+}
+const won=p=>p?Number(p).toLocaleString("ko-KR")+"원":"";
 function renderStay(g){
   const lod=document.getElementById("lod"+g.key);if(!lod)return;
   const st=state.stays[g.key]||{};
   if(state.editingStay===g.key)return;
-  lod.replaceChildren();lod.className="lodging"+(st.name?" filled":"");
-  if(st.name)lod.appendChild(gmLink(st.name,gmSearch(`${st.name}, ${EN[g.city]||g.city}`),"gm name"));
-  else if(!state.writable)lod.appendChild(mk("span","name empty",state.loaded.stays||!state.db?"숙소 미정":"불러오는 중…"));
-  const b=mk("button",(st.name?"icon-btn":"btn add-stay")+" edit-only");b.type="button";
-  if(st.name){b.innerHTML=PENCIL;b.title="숙소 수정";b.setAttribute("aria-label",g.city+" 숙소 수정")}else b.textContent="+ 숙소 입력";
-  b.addEventListener("click",()=>editStay(g));lod.appendChild(b);
-  lod.appendChild(mk("span","memo",st.memo||""));
+  const v=stayView(st);
+  lod.replaceChildren();lod.className="lodging"+(v.name?" filled":"");
+  if(!v.name){
+    if(!state.writable){lod.appendChild(mk("span","name empty",state.loaded.stays||!state.db?"숙소 미정":"불러오는 중…"));return}
+    const b=mk("button","btn add-stay edit-only","+ 숙소 입력");b.type="button";b.addEventListener("click",()=>editStay(g));lod.appendChild(b);return;
+  }
+  const top=mk("div","st-top");
+  top.appendChild(gmLink(v.name,gmSearch(`${g.city} ${v.name}`),"gm name"));
+  const b=mk("button","icon-btn edit-only");b.type="button";b.innerHTML=PENCIL;b.setAttribute("aria-label",g.city+" 숙소 수정");b.addEventListener("click",()=>editStay(g));top.appendChild(b);
+  lod.appendChild(top);
+  const row=mk("div","st-row");
+  STAY_FLAGS.forEach(([k,label])=>{if(v[k])row.appendChild(mk("span","st-tag "+k,label))});
+  if(v.price)row.appendChild(mk("span","st-price",won(v.price)));
+  if(row.childNodes.length)lod.appendChild(row);
+  if(v.memo)lod.appendChild(mk("span","memo",v.memo));
 }
 function editStay(g){
   state.editingStay=g.key;
-  const lod=document.getElementById("lod"+g.key),st=state.stays[g.key]||{};
+  const lod=document.getElementById("lod"+g.key),v=stayView(state.stays[g.key]||{});
   lod.replaceChildren();lod.className="lodging editing";
-  const f=mk("form");
-  const n=mk("input");n.type="text";n.id="stay-name-"+g.key;n.placeholder="숙소 이름";n.value=st.name||"";n.maxLength=100;n.setAttribute("aria-label","숙소 이름");
-  const m=mk("input");m.type="text";m.id="stay-memo-"+g.key;m.placeholder="주소, 예약번호, 체크인 메모 등";m.value=st.memo||"";m.maxLength=300;m.setAttribute("aria-label","숙소 메모");
+  const f=mk("form","st-form");
+  const n=mk("input");n.type="text";n.id="stay-name-"+g.key;n.placeholder="숙소 이름";n.value=v.name;n.maxLength=100;n.setAttribute("aria-label","숙소 이름");
+  const p=mk("input");p.type="text";p.inputMode="numeric";p.id="stay-price-"+g.key;p.placeholder="금액 (원)";p.value=v.price?Number(v.price).toLocaleString("ko-KR"):"";p.setAttribute("aria-label","금액");p.className="st-price-in";
+  p.addEventListener("input",()=>{const d=p.value.replace(/[^\d]/g,"");p.value=d?Number(d).toLocaleString("ko-KR"):""});
+  const checks=mk("div","st-checks"),cb={};
+  STAY_FLAGS.forEach(([k,label])=>{const l=mk("label"),c=mk("input");c.type="checkbox";c.id=`stay-${k}-${g.key}`;c.checked=v[k];cb[k]=c;l.append(c," "+label);checks.appendChild(l)});
+  const m=mk("input");m.type="text";m.id="stay-memo-"+g.key;m.placeholder="메모 (주소, 예약번호, 체크인 시간 등)";m.value=v.memo;m.maxLength=300;m.setAttribute("aria-label","숙소 메모");
   const ok=mk("button","btn primary","저장");ok.type="submit";
   const cancel=mk("button","btn","취소");cancel.type="button";
   const done=()=>{state.editingStay=null;renderStay(g)};
   cancel.addEventListener("click",done);
   f.addEventListener("submit",async e=>{e.preventDefault();ok.disabled=true;
-    const body={name:n.value.trim(),memo:m.value.trim()};
-    await write(()=>state.db.doc("stays/"+g.key).set(body),body.name?`${g.city} 숙소 저장함`:`${g.city} 숙소 비움`);done()});
-  f.append(n,m,ok,cancel);lod.appendChild(f);
-  attachSuggest(f,n,{cities:[g.city],stay:true},it=>{n.value=it.name;m.focus()});
+    const body={name:n.value.trim(),price:p.value.replace(/[^\d]/g,""),memo:m.value.trim(),booked:cb.booked.checked,paid:cb.paid.checked,breakfast:cb.breakfast.checked};
+    await write(()=>state.db.doc("stays/"+g.key).set(body));done()});
+  const btns=mk("div","st-btns");btns.append(ok,cancel);
+  f.append(n,p,checks,m,btns);lod.appendChild(f);
+  attachSuggest(f,n,{cities:[g.city],stay:true},it=>{n.value=it.name;p.focus()});
   n.focus();
 }
 
