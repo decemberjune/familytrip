@@ -707,12 +707,41 @@ function addForm(date){
   return f;
 }
 /* fill category and position from the built-in place list when the name matches */
+/* free place search (OpenStreetMap), one request at a time */
+let geoQ=Promise.resolve();
+function geocode(q){
+  const run=async()=>{
+    try{
+      const u="https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=ko&countrycodes=es,pt,gi&q="+encodeURIComponent(q);
+      const r=await fetch(u,{headers:{"Accept":"application/json"}});if(!r.ok)return null;
+      const j=await r.json();if(!j||!j[0])return null;
+      const lat=+j[0].lat,lng=+j[0].lon;return isFinite(lat)&&isFinite(lng)&&lat>34&&lat<45&&lng>-11&&lng<5?{lat,lng}:null;
+    }catch(_){return null}
+  };
+  const p=geoQ.then(run);geoQ=p.then(()=>new Promise(r=>setTimeout(r,1100)));return p;
+}
 async function enrich(id,name,date,fixedCat){
   if(fixedCat==="메모")return;
   const n=norm(name),p=PLACES.find(x=>norm(x[1])===n)||PLACES.find(x=>norm(x[1]).includes(n)&&n.length>=3);
-  const upd=p?{area:p[0],lat:p[3],lng:p[4]}:{lat:null,lng:null};
+  let upd;
+  if(p)upd={area:p[0],lat:p[3],lng:p[4]};
+  else{
+    const day=DAYS.find(d=>d.date===date);
+    pending.add(id);renderSpots(date);
+    const pos=await geocode(spotQuery(name,day))||await geocode(name);
+    pending.delete(id);
+    upd=pos?{lat:pos.lat,lng:pos.lng}:{lat:null,lng:null};
+    upd.geoTried=true;
+  }
   if(!fixedCat)upd.cat=p?p[2]:"기타";
   if(state.spots.some(x=>x.id===id))await write(()=>state.db.doc("spots/"+id).update(upd));
+  renderSpots(date);
+}
+/* fill positions for items added before place search existed */
+let backfilled=false;
+function backfill(){
+  if(backfilled||!state.writable||!state.db)return;backfilled=true;
+  state.spots.filter(x=>x.cat!=="메모"&&typeof x.lat!=="number"&&!x.geoTried).forEach(x=>enrich(x.id,x.name,x.date,x.cat||null));
 }
 const hav=(a,b)=>{const R=6371000,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 const fmtDist=m=>m<1000?`${Math.round(m/10)*10}m`:m<10000?`${(m/1000).toFixed(1)}km`:`${Math.round(m/1000)}km`;
@@ -741,15 +770,16 @@ function renderSpots(date){
   const list=state.spots.filter(s=>s.date===date).sort((a,b)=>(a.order||0)-(b.order||0));
   if(!list.length){if(!state.writable)ul.appendChild(mk("li","empty-spots","등록된 일정이 없습니다."));return}
   let n=0,prev=null;
+  const placeOf=x=>hasPos(x)?`${x.lat},${x.lng}`:encodeURIComponent(x.area?`${x.name}, ${x.area}`:spotQuery(x.name,day));
   list.forEach((s,i)=>{
     const isMemo=s.cat==="메모";
-    if(!isMemo&&hasPos(s)&&prev){
-      const m=hav(prev,s);
+    if(!isMemo&&prev){
+      const both=hasPos(prev)&&hasPos(s),m=both?hav(prev,s):null;
       const g=mk("li","gap");
-      const a=gmLink(fmtDist(m),`https://www.google.com/maps/dir/?api=1&origin=${prev.lat},${prev.lng}&destination=${s.lat},${s.lng}&travelmode=${m<2500?"walking":"driving"}`,"dist");
-      a.title="직선 거리 · 누르면 구글 지도 길찾기";g.appendChild(a);ul.appendChild(g);
+      const a=gmLink(both?fmtDist(m):"길찾기",`https://www.google.com/maps/dir/?api=1&origin=${placeOf(prev)}&destination=${placeOf(s)}&travelmode=${both&&m<2500?"walking":"driving"}`,"dist");
+      a.title=both?"직선 거리 · 누르면 구글 지도 길찾기":"누르면 구글 지도 길찾기";g.appendChild(a);ul.appendChild(g);
     }
-    if(!isMemo)prev=hasPos(s)?s:null;
+    if(!isMemo)prev=s;
     const li=mk("li");li.style.setProperty("--cat",`var(--c-${isMemo?"memo":catKey(s.cat)})`);
     li.appendChild(isMemo?mk("span","pin-dot"):mk("span","pin-num",String(++n)));
     const card=mk("div","card"+(isMemo?" memo":""));
@@ -956,7 +986,7 @@ const SEED = {"spots": [{"id": "seed-s1", "date": "2027-01-14", "name": "렌터�
     board.msgs=snap.docs.map(d=>({id:d.id,...d.data()})).reverse();renderBoard();
   },()=>setStatus("메모 연결이 끊겼습니다. 페이지를 새로 고침하세요.",true));
   db.collection("spots").onSnapshot(snap=>{
-    state.spots=snap.docs.map(d=>({id:d.id,...d.data()}));state.loaded.spots=true;renderAllSpots();
+    state.spots=snap.docs.map(d=>({id:d.id,...d.data()}));state.loaded.spots=true;renderAllSpots();backfill();
   },()=>setStatus("일정 목록 연결이 끊겼습니다. 페이지를 새로 고침하세요.",true));
   db.collection("stays").onSnapshot(snap=>{
     const o={};snap.docs.forEach(d=>o[d.id]=d.data());state.stays=o;state.loaded.stays=true;renderAllStays();
