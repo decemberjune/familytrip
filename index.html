@@ -115,15 +115,18 @@ button,input{font:inherit;color:inherit}
 .st-tag.autopay{background:var(--es-soft);color:var(--es);border-color:transparent;font-family:var(--body)}
 .st-autopay{display:grid;grid-template-columns:5.5em minmax(0,1fr);align-items:center;gap:10px;flex-basis:100%;font-size:13px;color:var(--muted);white-space:nowrap}
 .st-autopay[hidden]{display:none}
+.st-bfw{display:flex;align-items:center;gap:6px;min-width:0}
+.st-bfw input{flex:1;min-width:0;font:inherit;font-family:var(--mono);font-size:12.5px;letter-spacing:-.02em;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 6px}
+.st-bfw .dash{color:var(--muted)}
 .st-autopay input{flex:1;min-width:0;font:inherit;font-family:var(--mono);font-size:14px;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 9px}
 .st-price-row{display:flex;gap:6px;flex-basis:100%}
 .lodging form .st-price-row input{flex:1 1 auto}
 .st-price-row select{flex:none}
-.st-top{flex-wrap:wrap;column-gap:10px;row-gap:0}
-.st-top .name{flex:0 1 auto}
-.st-time{font-size:12.5px;color:var(--muted);white-space:nowrap}
-.st-top .icon-btn{margin-left:auto}
-.st-time .num{font-family:var(--mono)}
+.st-top .name{flex:1}
+.st-time{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:12.5px}
+.st-ti{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap}
+.st-ti .l{color:var(--muted)}
+.st-ti .num{font-family:var(--mono);color:var(--ink)}
 .st-times{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex-basis:100%}
 .st-times label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);white-space:nowrap;min-width:0}
 .st-times input{flex:1;min-width:0;font:inherit;font-family:var(--mono);font-size:14px;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 8px}
@@ -919,9 +922,9 @@ function editSpot(card,s){
    Older entries kept everything in name/memo text, so read tags and price out of that text until they are edited. */
 const STAY_FLAGS=[["paid","결제 완료"],["onsite","현장 결제"],["parking","주차 포함"],["breakfast","조식 포함"]];
 function stayView(st){
-  if("paid" in st||"breakfast" in st||"price" in st)return {name:st.name||"",price:st.price||"",currency:st.currency||"KRW",parkFee:st.parkFee||"",checkin:st.checkin||"",checkout:st.checkout||"",memo:st.memo||"",autopay:st.autopay||"",paid:!!st.paid,onsite:!!st.onsite,breakfast:!!st.breakfast,parking:!!st.parking,nonrefund:!!st.nonrefund};
+  if("paid" in st||"breakfast" in st||"price" in st)return {name:st.name||"",price:st.price||"",currency:st.currency||"KRW",parkFee:st.parkFee||"",checkin:st.checkin||"",checkout:st.checkout||"",bfFrom:st.bfFrom||"",bfTo:st.bfTo||"",memo:st.memo||"",autopay:st.autopay||"",paid:!!st.paid,onsite:!!st.onsite,breakfast:!!st.breakfast,parking:!!st.parking,nonrefund:!!st.nonrefund};
   let name=st.name||"",memo=st.memo||"";const all=name+" "+memo;
-  const v={paid:/결제\s*완료/.test(all),breakfast:/조식\s*포함/.test(all),parking:/주차\s*(포함|가능)/.test(all),nonrefund:/환불\s*불가/.test(all),onsite:/현장\s*결제/.test(all),price:"",autopay:"",currency:"KRW",parkFee:"",checkin:"",checkout:""};
+  const v={paid:/결제\s*완료/.test(all),breakfast:/조식\s*포함/.test(all),parking:/주차\s*(포함|가능)/.test(all),nonrefund:/환불\s*불가/.test(all),onsite:/현장\s*결제/.test(all),price:"",autopay:"",currency:"KRW",parkFee:"",checkin:"",checkout:"",bfFrom:"",bfTo:""};
   const pm=memo.match(/([\d,]+)\s*원/);if(pm){v.price=pm[1].replace(/,/g,"");memo=memo.replace(pm[0],"")}
   const strip=t=>t.replace(/\(([^)]*)\)/g,(m,inner)=>{const rest=inner.split(/[,·]/).map(x=>x.trim()).filter(x=>x&&!/예약\s*완료|결제\s*완료|조식\s*포함|주차\s*(포함|가능)|환불\s*불가|현장\s*결제/.test(x));return rest.length?`(${rest.join(", ")})`:""}).replace(/\s{2,}/g," ").trim();
   v.name=strip(name);v.memo=strip(memo);return v;
@@ -939,17 +942,18 @@ function renderStay(g){
   }
   const top=mk("div","st-top");
   top.appendChild(gmLink(v.name,gmSearch(`${g.city} ${v.name}`),"gm name"));
-  if(v.checkin||v.checkout){
-    const hm=t=>{const [h,m]=t.split(":").map(Number);return m?[h+"시 ",m+"분"]:[h+"시"]};
-    const tm=mk("span","st-time");
-    const part=(label,t)=>{tm.append(label+" ");hm(t).forEach(x=>tm.appendChild(mk("span","num",x)))};
-    if(v.checkin)part("체크인",v.checkin);
-    if(v.checkin&&v.checkout)tm.append(", ");
-    if(v.checkout)part("체크아웃",v.checkout);
-    top.appendChild(tm);
-  }
+
   const b=mk("button","icon-btn edit-only");b.type="button";b.innerHTML=PENCIL;b.setAttribute("aria-label",g.city+" 숙소 수정");b.addEventListener("click",()=>editStay(g));top.appendChild(b);
   lod.appendChild(top);
+  const tparts=[];
+  if(v.checkin)tparts.push(["체크인",v.checkin]);
+  if(v.checkout)tparts.push(["체크아웃",v.checkout]);
+  if(v.breakfast&&(v.bfFrom||v.bfTo))tparts.push(["조식",[v.bfFrom,v.bfTo].filter(Boolean).join("–")]);
+  if(tparts.length){
+    const tm=mk("div","st-time");
+    tparts.forEach(([l,t])=>{const it=mk("span","st-ti");it.append(mk("span","l",l),mk("span","num",t));tm.appendChild(it)});
+    lod.appendChild(tm);
+  }
   const row=mk("div","st-row");
   // payment first: 결제 완료 / 0월 0일 자동 결제 / 현장 결제, then 주차 · 조식
   if(v.paid)row.appendChild(mk("span","st-tag paid","결제 완료"));
@@ -983,6 +987,10 @@ function editStay(g){
   const pfL=mk("label","st-autopay"),pf=mk("input");pf.type="text";pf.inputMode="decimal";pf.id="stay-parkfee-"+g.key;pf.placeholder="€ 금액 (현장 결제)";pf.setAttribute("aria-label","주차비");
   pf.value=v.parkFee?fmtIn(String(v.parkFee),"EUR"):"";pf.addEventListener("input",()=>{pf.value=fmtIn(pf.value,"EUR")});pfL.append("주차비",pf);
   const syncPark=()=>{pfL.hidden=cb.parking.checked};cb.parking.addEventListener("change",syncPark);syncPark();
+  const bfL=mk("div","st-autopay st-bf"),bf1=mk("input"),bf2=mk("input");
+  [bf1,bf2].forEach((t,k)=>{t.type="time";t.id=`stay-bf${k}-`+g.key;t.setAttribute("aria-label",k?"조식 끝":"조식 시작")});bf1.value=v.bfFrom;bf2.value=v.bfTo;
+  const bfw=mk("span","st-bfw");bfw.append(bf1,mk("span","dash","–"),bf2);bfL.append("조식 시간",bfw);
+  const syncBf=()=>{bfL.hidden=!cb.breakfast.checked};cb.breakfast.addEventListener("change",syncBf);syncBf();
   const timeIn=(id,label,val)=>{const l=mk("label","st-autopay"),t=mk("input");t.type="time";t.id=id;t.value=val;t.setAttribute("aria-label",label);l.append(label,t);return [l,t]};
   const [ciL,ci]=timeIn("stay-ci-"+g.key,"체크인",v.checkin),[coL,co]=timeIn("stay-co-"+g.key,"체크아웃",v.checkout);
   const m=mk("input");m.type="text";m.id="stay-memo-"+g.key;m.placeholder="메모 (주소, 예약번호 등)";m.value=v.memo;m.maxLength=300;m.setAttribute("aria-label","숙소 메모");
@@ -991,10 +999,10 @@ function editStay(g){
   const done=()=>{state.editingStay=null;renderStay(g)};
   cancel.addEventListener("click",done);
   f.addEventListener("submit",async e=>{e.preventDefault();ok.disabled=true;
-    const body={name:n.value.trim(),price:p.value.replace(/[^\d.]/g,""),currency:cur.value,memo:m.value.trim(),autopay:ap.value||"",checkin:ci.value||"",checkout:co.value||"",parkFee:cb.parking.checked?"":pf.value.replace(/[^\d.]/g,"")};STAY_FLAGS.forEach(([k])=>body[k]=cb[k].checked);
+    const body={name:n.value.trim(),price:p.value.replace(/[^\d.]/g,""),currency:cur.value,memo:m.value.trim(),autopay:ap.value||"",checkin:ci.value||"",checkout:co.value||"",bfFrom:cb.breakfast.checked?bf1.value||"":"",bfTo:cb.breakfast.checked?bf2.value||"":"",parkFee:cb.parking.checked?"":pf.value.replace(/[^\d.]/g,"")};STAY_FLAGS.forEach(([k])=>body[k]=cb[k].checked);
     await write(()=>state.db.doc("stays/"+g.key).set(body));done()});
   const btns=mk("div","st-btns");btns.append(ok,cancel);
-  f.append(n,priceRow,checks,ciL,coL,apL,pfL,m,btns);lod.appendChild(f);
+  f.append(n,priceRow,checks,ciL,coL,bfL,apL,pfL,m,btns);lod.appendChild(f);
   attachSuggest(f,n,{cities:[g.city],stay:true},it=>{n.value=it.name;p.focus()});
   n.focus();
 }
