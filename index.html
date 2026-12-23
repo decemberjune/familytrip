@@ -616,11 +616,21 @@ const CAT_ALIAS={"자연·공원":"관광명소","음식점":"식당·카페","�
 const catName=c=>CAT_ALIAS[c]||c;
 const catKey=c=>(CATS.find(x=>x[0]===c)||["","etc"])[1];
 // one pasted line → {name, cat}; strips list marks, reads a trailing category ("마요르 광장 · 관광명소")
+// loose category match: "식당", "카페", "미술관", "관광", "쇼핑·시장 " …
+function catGuess(x){
+  const k=x.replace(/[\s·.,]/g,"");if(!k)return "";
+  const exact=CATS.find(c=>c[0].replace(/·/g,"")===k);if(exact)return exact[0];
+  const al=CAT_ALIAS[x.trim()];if(al)return al;
+  const map=[["관광","관광명소"],["명소","관광명소"],["박물관","박물관·미술관"],["미술관","박물관·미술관"],["식당","식당·카페"],["카페","식당·카페"],["음식","식당·카페"],["맛집","식당·카페"],["쇼핑","쇼핑·시장"],["시장","쇼핑·시장"],["숙소","숙소"],["주차","주차장"],["기타","기타"],["메모","메모"]];
+  if(k.length<=7){const m=map.find(([w])=>k.includes(w));if(m)return m[1]}
+  return "";
+}
 function parseLine(line){
+  line=line.replace(/[\u200b-\u200d\ufeff]/g,"").replace(/[\u00a0\u3000]/g," ").replace(/[ㆍ・•‧∙⋅·]/g,"·");
   const t=line.trim().replace(/^([-•·*▪︎◦]|\d{1,2}[.)]|[①-⑳])\s*/,"").trim();
   const parts=t.split(/\s*(?:\t|\||\s[·\/]\s|\s-\s)\s*/).filter(Boolean);
   const name=(parts.shift()||"").slice(0,80);let cat="",optional=false;const rest=[];
-  parts.forEach(x=>{const c=catName(x);if(!cat&&CATS.some(k=>k[0]===c))cat=c;else if(x==="선택")optional=true;else rest.push(x)});
+  parts.forEach(x=>{const c=catGuess(x);if(!cat&&CATS.some(k=>k[0]===c))cat=c;else if(x==="선택")optional=true;else rest.push(x)});
   return {name,cat,optional,note:rest.join(", ").slice(0,120)};
 }
 function catSelect(id,value,auto){
