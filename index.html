@@ -209,6 +209,8 @@ input[type=text]:focus{border-color:var(--accent);outline:none}
 .pitem.done .check::after{content:"";width:9px;height:5px;border-left:2px solid var(--surface);border-bottom:2px solid var(--surface);transform:translateY(-1px) rotate(-45deg)}
 .pitem .ptx{flex:1;min-width:0;font-size:14.5px;overflow-wrap:anywhere}
 .pitem.done .ptx{text-decoration:line-through;color:var(--muted)}
+.pitem .pedit{display:flex;gap:6px;flex:1;min-width:0}
+.pitem .pedit input{flex:1;min-width:0}
 .pack-sep{font-size:11.5px;color:var(--muted);padding:8px 6px 2px}
 
 .tl > li.empty-spots{display:block}
@@ -1032,9 +1034,19 @@ function packItem(it){
   const li=mk("li","pitem"+(it.done?" done":""));
   const cb=mk("button","check");cb.type="button";cb.setAttribute("role","checkbox");cb.setAttribute("aria-checked",it.done?"true":"false");cb.setAttribute("aria-label",it.text);
   cb.disabled=!state.writable;cb.addEventListener("click",()=>write(()=>state.db.doc("packing/"+it.id).update({done:!it.done})));
+  if(pack.editing===it.id){
+    const f=mk("form","pedit"),inp=mk("input");inp.type="text";inp.id="packedit-"+it.id;inp.value=it.text;inp.maxLength=80;inp.setAttribute("aria-label","준비물 이름");
+    const ok=mk("button","btn primary","저장");ok.type="submit";
+    const done=()=>{pack.editing=null;renderPack()};
+    f.addEventListener("submit",async e=>{e.preventDefault();const v=inp.value.trim();pack.editing=null;if(v&&v!==it.text)await write(()=>state.db.doc("packing/"+it.id).update({text:v}));renderPack()});
+    inp.addEventListener("keydown",e=>{if(e.key==="Escape")done()});
+    f.append(inp,ok);li.append(cb,f);setTimeout(()=>{inp.focus();inp.select()});return li;
+  }
+  const e=mk("button","icon-btn edit-only");e.type="button";e.innerHTML=PENCIL;e.setAttribute("aria-label",it.text+" 수정");
+  e.addEventListener("click",()=>{pack.editing=it.id;renderPack()});
   const x=mk("button","icon-btn del edit-only","✕");x.type="button";x.setAttribute("aria-label",it.text+" 삭제");
   x.addEventListener("click",()=>{x.disabled=true;write(()=>state.db.doc("packing/"+it.id).delete())});
-  li.append(cb,mk("span","ptx",it.text),x);return li;
+  li.append(cb,mk("span","ptx",it.text),e,x);return li;
 }
 function renderPack(){
   const ul=$("#pack");ul.replaceChildren();
