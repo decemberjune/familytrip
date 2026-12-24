@@ -1362,20 +1362,19 @@ async function loadFirebase(){
       b.set(flag,{at:t});await b.commit();
     }
   }catch(e){}
-  // one-time: 지윤's full list (adds only what isn't there yet)
-  try{
-    const flag=root.collection("meta").doc("pack-jiyoon-v1");
-    if(!(await flag.get()).exists){
-      const LIST="여권,국제운전면허증,한국운전면허증,현금,트래블월렛,트래블로그,신용카드,고데기,드라이기,선글라스,가글,슬리퍼,카드지갑,지갑,가위,예약내역,물티슈,핸드크림,앞머리롤,샤워기필터,칫솔,치약,손톱깎이,기초화장품,선크림,마스크팩,빗,거울,면봉,클렌징폼,클렌징오일,화장솜,지퍼백,일회용비닐,눈썹칼,여드름패치,보조배터리,멀티플러그,폰충전기,접이식포트,자물쇠,손목스트랩,스프링고리,우산,모자".split(",");
-      const norm=t=>t.replace(/[\s·]/g,"").replace(/^휴대폰/,"폰").replace(/체크카드$/,"");
-      const all=(await root.collection("packing").get()).docs.map(d=>d.data());
-      const mine=all.filter(x=>(x.who||"지윤")==="지윤");
-      const have=new Set(mine.map(x=>norm(x.text||"")));
-      let ord=Math.max(0,...mine.map(x=>x.order??x.at??0));const t=Date.now(),b=fs.batch();
-      LIST.forEach((x,i)=>{if(have.has(norm(x)))return;have.add(norm(x));b.set(root.collection("packing").doc(),{text:x,done:false,who:"지윤",at:t+i,order:++ord})});
-      b.set(flag,{at:t});await b.commit();
-    }
-  }catch(e){}
+  // one-time additions to 지윤's list (adds only what isn't there yet)
+  const addJiyoon=async(key,LIST)=>{try{
+    const flag=root.collection("meta").doc(key);
+    if((await flag.get()).exists)return;
+    const norm=t=>t.replace(/[\s·]/g,"").replace(/^휴대폰/,"폰").replace(/체크카드$/,"");
+    const mine=(await root.collection("packing").get()).docs.map(d=>d.data()).filter(x=>(x.who||"지윤")==="지윤");
+    const have=new Set(mine.map(x=>norm(x.text||"")));
+    let ord=Math.max(0,...mine.map(x=>x.order??x.at??0));const t=Date.now(),b=fs.batch();
+    LIST.forEach((x,i)=>{if(have.has(norm(x)))return;have.add(norm(x));b.set(root.collection("packing").doc(),{text:x,done:false,who:"지윤",at:t+i,order:++ord})});
+    b.set(flag,{at:t});await b.commit();
+  }catch(e){}};
+  await addJiyoon("pack-jiyoon-v1","여권,국제운전면허증,한국운전면허증,현금,트래블월렛,트래블로그,신용카드,고데기,드라이기,선글라스,가글,슬리퍼,카드지갑,지갑,가위,예약내역,물티슈,핸드크림,앞머리롤,샤워기필터,칫솔,치약,손톱깎이,기초화장품,선크림,마스크팩,빗,거울,면봉,클렌징폼,클렌징오일,화장솜,지퍼백,일회용비닐,눈썹칼,여드름패치,보조배터리,멀티플러그,폰충전기,접이식포트,자물쇠,손목스트랩,스프링고리,우산,모자".split(","));
+  await addJiyoon("pack-jiyoon-v2",["빨래망","일회용 세제","섬유유연제","집게빨랫줄"]);
   db.collection("packing").onSnapshot(snap=>{
     pack.items=snap.docs.map(d=>({id:d.id,...d.data()}));pack.loaded=true;renderPack();
   },()=>setStatus("준비물 연결이 끊겼습니다. 페이지를 새로 고침하세요.",true));
