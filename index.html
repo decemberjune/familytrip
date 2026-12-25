@@ -614,7 +614,7 @@ function buildSkeleton(){
 const CATS=[["관광명소","sight"],["박물관·미술관","museum"],["식당·카페","food"],["쇼핑·시장","shop"],["숙소","stay"],["주차장","park"],["기타","etc"],["메모","memo"]];
 const CAT_ALIAS={"자연·공원":"관광명소","음식점":"식당·카페","카페":"식당·카페"};
 const catName=c=>CAT_ALIAS[c]||c;
-const catKey=c=>(CATS.find(x=>x[0]===c)||["","etc"])[1];
+const catKey=c=>(CATS.find(x=>x[0]===c)||["","sight"])[1];
 // one pasted line → {name, cat}; strips list marks, reads a trailing category ("마요르 광장 · 관광명소")
 // loose category match: "식당", "카페", "미술관", "관광", "쇼핑·시장 " …
 function catGuess(x){
@@ -900,7 +900,7 @@ async function enrich(id,name,date,fixedCat){
   const dc=dayCities(DAYS.find(d=>d.date===date)),n=norm(name),here=PLACES.filter(x=>dc.includes(x[0]));
   const p=here.find(x=>norm(x[1])===n)||here.find(x=>norm(x[1]).includes(n)&&n.length>=3)||PLACES.find(x=>norm(x[1])===n);
   const upd=p?{area:p[0],lat:p[3],lng:p[4]}:{lat:null,lng:null};
-  if(!fixedCat)upd.cat=p?p[2]:"기타";
+  if(!fixedCat)upd.cat=p?p[2]:"관광명소";
   if(state.spots.some(x=>x.id===id))await write(()=>state.db.doc("spots/"+id).update(upd));
 }
 const hav=(a,b)=>{const R=6371000,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
@@ -971,7 +971,7 @@ function editSpot(card,s){
   card.replaceChildren();
   const f=mk("form");
   const inp=mk("input");inp.type="text";inp.id="edit-"+s.id;inp.value=s.name;inp.maxLength=80;inp.setAttribute("aria-label","이름");
-  const sel=catSelect("editcat-"+s.id,s.cat||"기타",false);
+  const sel=catSelect("editcat-"+s.id,s.cat||"관광명소",false);
   const nt=mk("input");nt.type="text";nt.id="editnote-"+s.id;nt.value=s.note||"";nt.maxLength=120;nt.placeholder="메모 (예: 10시 입장, 예약번호)";nt.setAttribute("aria-label","메모");nt.className="note-in";
   const optL=mk("label","opt-check"),opt=mk("input");opt.type="checkbox";opt.id="editopt-"+s.id;opt.checked=!!s.optional;optL.append(opt," 선택 일정");
   const ok=mk("button","btn primary","저장");ok.type="submit";
