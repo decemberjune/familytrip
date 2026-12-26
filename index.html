@@ -436,7 +436,7 @@ const DAYS=[
  {date:"2027-01-26",c:"es",city:"론다",legs:[["세비야","론다",110,130]]},
  {date:"2027-01-27",c:"es",city:"말라가",legs:[["론다","미하스",85,95],["미하스","말라가",35,30]]},
  {date:"2027-01-28",c:"es",city:"말라가",r:["말라가"]},
- {date:"2027-01-29",c:"es",city:"그라나다",legs:[["말라가","네르하",45,55],["네르하","프리질리아나",15,7],["프리질리아나","그라나다",80,115]],n:"그라나다 외곽 숙박"},
+ {date:"2027-01-29",c:"es",city:"그라나다",legs:[["말라가","네르하",45,55],["네르하","프리힐리아나",15,7],["프리힐리아나","그라나다",80,115]],n:"그라나다 외곽 숙박"},
  {date:"2027-01-30",c:"es",city:"그라나다",r:["그라나다"]},
  {date:"2027-01-31",c:"es",city:"코르도바",legs:[["그라나다","코르도바",130,205]]},
  {date:"2027-02-01",c:"es",city:"톨레도",legs:[["코르도바","톨레도",200,320]]},
@@ -448,7 +448,7 @@ const leg=(min,km)=>`${hm(min)} · ${km.toLocaleString("ko-KR")}km`;
 const TOTAL_KM=DAYS.reduce((s,d)=>s+(d.legs||[]).reduce((a,l)=>a+l[3],0),0);
 const PENCIL='<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.2 2.3l2.5 2.5L5.4 13.1 2.3 13.7l.6-3.1z"/><path d="M9.6 3.9l2.5 2.5"/></svg>';
 const PIN='<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M8 14.5s4.8-4.4 4.8-8A4.8 4.8 0 0 0 3.2 6.5c0 3.6 4.8 8 4.8 8z"/><circle cx="8" cy="6.4" r="1.7"/></svg>';
-const EN={"마드리드":"Madrid, Spain","세고비아":"Segovia, Spain","살라망카":"Salamanca, Spain","포르투":"Porto, Portugal","아베이루":"Aveiro, Portugal","부사코":"Luso, Mealhada, Portugal","토마르":"Tomar, Portugal","리스본":"Lisbon, Portugal","신트라":"Sintra, Portugal","호카곶":"Cabo da Roca, Portugal","엘바스":"Elvas, Portugal","세비야":"Seville, Spain","론다":"Ronda, Spain","말라가":"Malaga, Spain","미하스":"Mijas, Spain","네르하":"Nerja, Spain","프리질리아나":"Frigiliana, Spain","그라나다":"Granada, Spain","코르도바":"Cordoba, Spain","톨레도":"Toledo, Spain","마드리드 공항":"Madrid-Barajas Airport"};
+const EN={"마드리드":"Madrid, Spain","세고비아":"Segovia, Spain","살라망카":"Salamanca, Spain","포르투":"Porto, Portugal","아베이루":"Aveiro, Portugal","부사코":"Luso, Mealhada, Portugal","토마르":"Tomar, Portugal","리스본":"Lisbon, Portugal","신트라":"Sintra, Portugal","호카곶":"Cabo da Roca, Portugal","엘바스":"Elvas, Portugal","세비야":"Seville, Spain","론다":"Ronda, Spain","말라가":"Malaga, Spain","미하스":"Mijas, Spain","네르하":"Nerja, Spain","프리힐리아나":"Frigiliana, Spain","그라나다":"Granada, Spain","코르도바":"Cordoba, Spain","톨레도":"Toledo, Spain","마드리드 공항":"Madrid-Barajas Airport"};
 const gmSearch=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
 const gmDir=stops=>{const p=stops.map(x=>EN[x]||x);let u="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin="+encodeURIComponent(p[0])+"&destination="+encodeURIComponent(p[p.length-1]);if(p.length>2)u+="&waypoints="+encodeURIComponent(p.slice(1,-1).join("|"));return u};
 const gmLink=(text,href,cls="gm")=>{const a=mk("a",cls,text);a.href=href;a.target="_blank";a.rel="noopener";return a};
@@ -492,7 +492,7 @@ const PTS=[
  {n:"미하스",lat:36.5968,lon:-4.6323,c:"es",dx:-4,dy:12,a:"end"},
  {n:"말라가",lat:36.7178,lon:-4.4256,c:"es",big:1,dx:2,dy:17,a:"start"},
  {n:"네르하",lat:36.7564,lon:-3.8727,c:"es",dx:6,dy:9,a:"start"},
- {n:"프리질리아나",lat:36.7909,lon:-3.8947,c:"es",dx:-2,dy:-8,a:"middle"},
+ {n:"프리힐리아나",lat:36.7909,lon:-3.8947,c:"es",dx:-2,dy:-8,a:"middle"},
  {n:"그라나다",lat:37.1825,lon:-3.6012,c:"es",big:1,dx:-8,dy:-6,a:"end"},
  {n:"코르도바",lat:37.8893,lon:-4.7793,c:"es",big:1,dx:-8,dy:4,a:"end"},
  {n:"톨레도",lat:39.8681,lon:-4.0294,c:"es",big:1,dx:-8,dy:4,a:"end"},
@@ -741,7 +741,7 @@ const PLACES=[
 ["네르하","발콘 데 에우로파","관광명소",36.7450,-3.8754],
 ["네르하","네르하 동굴","자연·공원",36.7615,-3.8455],
 ["네르하","부리아나 해변","자연·공원",36.7440,-3.8670],
-["프리질리아나","프리질리아나 구시가지","관광명소",36.7909,-3.8947],
+["프리힐리아나","프리힐리아나 구시가지","관광명소",36.7909,-3.8947],
 ["그라나다","알함브라 궁전","관광명소",37.1761,-3.5881],
 ["그라나다","헤네랄리페","관광명소",37.1770,-3.5850],
 ["그라나다","산 니콜라스 전망대","관광명소",37.1811,-3.5925],
@@ -1370,6 +1370,17 @@ async function loadFirebase(){
     b.set(flag,{at:t});await b.commit();
   }catch(e){}};
   await addJiyoon("pack-jiyoon-v1","여권,국제운전면허증,한국운전면허증,현금,트래블월렛,트래블로그,신용카드,고데기,드라이기,선글라스,가글,슬리퍼,카드지갑,지갑,가위,예약내역,물티슈,핸드크림,앞머리롤,샤워기필터,칫솔,치약,손톱깎이,기초화장품,선크림,마스크팩,빗,거울,면봉,클렌징폼,클렌징오일,화장솜,지퍼백,일회용비닐,눈썹칼,여드름패치,보조배터리,멀티플러그,폰충전기,접이식포트,자물쇠,손목스트랩,스프링고리,우산,모자".split(","));
+  // one-time: spelling fix in saved items
+  try{
+    const flag=root.collection("meta").doc("rename-frigiliana-v1");
+    if(!(await flag.get()).exists){
+      const b=fs.batch();
+      (await root.collection("spots").get()).docs.forEach(d=>{const x=d.data(),u={};
+        ["name","note","area"].forEach(k=>{if(typeof x[k]==="string"&&x[k].includes("프리질리아나"))u[k]=x[k].split("프리질리아나").join("프리힐리아나")});
+        if(Object.keys(u).length)b.update(d.ref,u)});
+      b.set(flag,{at:Date.now()});await b.commit();
+    }
+  }catch(e){}
   // one-time: items entered on 1/28 by mistake → move to the end of 1/27
   try{
     const flag=root.collection("meta").doc("move-0128-v1");
