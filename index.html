@@ -237,7 +237,12 @@ input[type=text]:focus{border-color:var(--accent);outline:none}
 .suggest li.note:hover{background:none}
 
 .card form .note-in{flex-basis:100%}
-.card form .opt-check{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-right:auto;cursor:pointer;white-space:nowrap;flex:1 1 auto;min-width:0}
+.card form .opt-check{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap;flex:1 1 auto;min-width:0}
+.card form .view-check{flex:none}
+.card form .view-check[hidden]{display:none}
+.card form .checks{display:flex;align-items:center;gap:14px;flex-basis:100%;min-width:0}
+.card form .checks .opt-check{flex:none;margin:0}
+.card form .btn.push{margin-left:auto}
 .card form .opt-check input{flex:none;width:16px;height:16px;min-width:0;margin:0}
 .card form .btn{align-self:center}
 .card.optional{border-style:dashed;background:transparent}
@@ -247,11 +252,7 @@ input[type=text]:focus{border-color:var(--accent);outline:none}
 .card .pnote{color:var(--ink)}
 .view-tag{font-size:11px;font-weight:600;border-radius:4px;padding:0 5px;margin-right:5px}
 .view-tag.in{color:var(--surface);background:var(--cat)}
-.view-tag.out{color:var(--cat);border:1px solid var(--cat)}
-.card form .view-pick{display:flex;gap:6px;flex-basis:100%}
-.card form .view-pick[hidden]{display:none}
-.view-pick .vp{flex:none;font:inherit;font-size:13px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);cursor:pointer}
-.view-pick .vp[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--pt-soft);font-weight:600}
+
 
 .ptabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px 10px 0}
 .ptab{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 0;font-size:13px;cursor:pointer;display:flex;justify-content:center;align-items:baseline;gap:3px}
@@ -631,13 +632,13 @@ function catGuess(x){
   if(k.length<=7){const m=map.find(([w])=>k.includes(w));if(m)return m[1]}
   return "";
 }
-const VIEWS={in:"내부 관람",out:"외부 관람"};
+const VIEWS={in:"입장"};
 function parseLine(line){
   line=line.replace(/[\u200b-\u200d\ufeff]/g,"").replace(/[\u00a0\u3000]/g," ").replace(/[ㆍ・•‧∙⋅·]/g,"·");
   const t=line.trim().replace(/^([-•·*▪︎◦]|\d{1,2}[.)]|[①-⑳])\s*/,"").trim();
   const parts=t.split(/\s*(?:\t|\||\s[·\/]\s|\s-\s)\s*/).filter(Boolean);
   const name=(parts.shift()||"").slice(0,80);let cat="",optional=false,view="";const rest=[];
-  parts.forEach(x=>{const c=catGuess(x);if(!cat&&CATS.some(k=>k[0]===c))cat=c;else if(x==="선택")optional=true;else if(/^내부( 관람)?$/.test(x))view="in";else if(/^외부( 관람)?$|^외관$/.test(x))view="out";else rest.push(x)});
+  parts.forEach(x=>{const c=catGuess(x);if(!cat&&CATS.some(k=>k[0]===c))cat=c;else if(x==="선택")optional=true;else if(/^(내부( 관람)?|입장)$/.test(x))view="in";else if(/^(외부( 관람)?|외관)$/.test(x)){}else rest.push(x)});
   return {name,cat,optional,view,note:rest.join(", ").slice(0,120)};
 }
 function catSelect(id,value,auto){
@@ -946,7 +947,7 @@ function renderSpots(date){
     {
       const sub=mk("span","psub");
       if(s.optional)sub.appendChild(mk("span","opt-tag","선택"));
-      if(!isMemo&&s.view)sub.appendChild(mk("span","view-tag "+s.view,VIEWS[s.view]));
+      if(!isMemo&&s.view==="in")sub.appendChild(mk("span","view-tag "+s.view,VIEWS[s.view]));
       if(!isMemo&&s.cat)sub.appendChild(mk("span","c",s.cat));
       if(s.note){if(sub.childNodes.length)sub.append(" · ");sub.appendChild(mk("span","pnote",s.note))}
       if(sub.childNodes.length)main.appendChild(sub);
@@ -979,12 +980,8 @@ function editSpot(card,s){
   const sel=catSelect("editcat-"+s.id,s.cat||"관광명소",false);
   const nt=mk("input");nt.type="text";nt.id="editnote-"+s.id;nt.value=s.note||"";nt.maxLength=120;nt.placeholder="메모 (예: 10시 입장, 예약번호)";nt.setAttribute("aria-label","메모");nt.className="note-in";
   const optL=mk("label","opt-check"),opt=mk("input");opt.type="checkbox";opt.id="editopt-"+s.id;opt.checked=!!s.optional;optL.append(opt," 선택 일정");
-  let view=s.view||"";
-  const vw=mk("div","view-pick");vw.setAttribute("role","group");vw.setAttribute("aria-label","관람");
-  const vbs=Object.entries(VIEWS).map(([k,t])=>{const b=mk("button","vp",t);b.type="button";b.dataset.v=k;
-    b.addEventListener("click",()=>{view=view===k?"":k;paint()});vw.appendChild(b);return b});
-  const paint=()=>vbs.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===view)));paint();
-  const syncV=()=>{vw.hidden=sel.value==="메모"};sel.addEventListener("change",syncV);syncV();
+  const vwL=mk("label","opt-check view-check"),vw=mk("input");vw.type="checkbox";vw.id="editview-"+s.id;vw.checked=s.view==="in";vwL.append(vw," 입장");
+  const syncV=()=>{vwL.hidden=sel.value==="메모"};sel.addEventListener("change",syncV);syncV();
   const ok=mk("button","btn primary","저장");ok.type="submit";
   const cancel=mk("button","btn","취소");cancel.type="button";
   const done=()=>{state.editingSpot=null;renderSpots(s.date)};
@@ -993,12 +990,12 @@ function editSpot(card,s){
   f.addEventListener("submit",async e=>{e.preventDefault();
     const v=inp.value.trim(),c=sel.value;if(!v){done();return}
     ok.disabled=true;
-    const renamed=v!==s.name,body={name:v,cat:c,note:nt.value.trim(),optional:opt.checked,view:c==="메모"?"":view};
+    const renamed=v!==s.name,body={name:v,cat:c,note:nt.value.trim(),optional:opt.checked,view:c!=="메모"&&vw.checked?"in":""};
     if(c==="메모"){body.lat=null;body.lng=null}
     await write(()=>state.db.doc("spots/"+s.id).update(body));done();
     if(renamed&&c!=="메모")enrich(s.id,v,s.date,c);
   });
-  f.append(inp,sel,nt,vw,optL,ok,cancel);card.appendChild(f);inp.focus();inp.select();
+  const chk=mk("div","checks");chk.append(vwL,optL);ok.classList.add("push");f.append(inp,sel,nt,chk,ok,cancel);card.appendChild(f);inp.focus();inp.select();
 }
 
 /* stays: name, tags (예약·결제·조식), price, memo.
