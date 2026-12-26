@@ -434,7 +434,7 @@ const DAYS=[
  {date:"2027-01-24",c:"es",city:"세비야",r:["세비야"]},
  {date:"2027-01-25",c:"es",city:"세비야",r:["세비야"]},
  {date:"2027-01-26",c:"es",city:"론다",legs:[["세비야","론다",110,130]]},
- {date:"2027-01-27",c:"es",city:"말라가",legs:[["론다","지브롤터",105,115],["지브롤터","미하스",70,105],["미하스","말라가",35,30]],opt:["지브롤터"],alt:[120,125]},
+ {date:"2027-01-27",c:"es",city:"말라가",legs:[["론다","미하스",85,95],["미하스","말라가",35,30]]},
  {date:"2027-01-28",c:"es",city:"말라가",r:["말라가"]},
  {date:"2027-01-29",c:"es",city:"그라나다",legs:[["말라가","네르하",45,55],["네르하","프리질리아나",15,7],["프리질리아나","그라나다",80,115]],n:"그라나다 외곽 숙박"},
  {date:"2027-01-30",c:"es",city:"그라나다",r:["그라나다"]},
@@ -448,7 +448,7 @@ const leg=(min,km)=>`${hm(min)} · ${km.toLocaleString("ko-KR")}km`;
 const TOTAL_KM=DAYS.reduce((s,d)=>s+(d.legs||[]).reduce((a,l)=>a+l[3],0),0);
 const PENCIL='<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.2 2.3l2.5 2.5L5.4 13.1 2.3 13.7l.6-3.1z"/><path d="M9.6 3.9l2.5 2.5"/></svg>';
 const PIN='<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M8 14.5s4.8-4.4 4.8-8A4.8 4.8 0 0 0 3.2 6.5c0 3.6 4.8 8 4.8 8z"/><circle cx="8" cy="6.4" r="1.7"/></svg>';
-const EN={"마드리드":"Madrid, Spain","세고비아":"Segovia, Spain","살라망카":"Salamanca, Spain","포르투":"Porto, Portugal","아베이루":"Aveiro, Portugal","부사코":"Luso, Mealhada, Portugal","토마르":"Tomar, Portugal","리스본":"Lisbon, Portugal","신트라":"Sintra, Portugal","호카곶":"Cabo da Roca, Portugal","엘바스":"Elvas, Portugal","세비야":"Seville, Spain","론다":"Ronda, Spain","지브롤터":"Gibraltar","말라가":"Malaga, Spain","미하스":"Mijas, Spain","네르하":"Nerja, Spain","프리질리아나":"Frigiliana, Spain","그라나다":"Granada, Spain","코르도바":"Cordoba, Spain","톨레도":"Toledo, Spain","마드리드 공항":"Madrid-Barajas Airport"};
+const EN={"마드리드":"Madrid, Spain","세고비아":"Segovia, Spain","살라망카":"Salamanca, Spain","포르투":"Porto, Portugal","아베이루":"Aveiro, Portugal","부사코":"Luso, Mealhada, Portugal","토마르":"Tomar, Portugal","리스본":"Lisbon, Portugal","신트라":"Sintra, Portugal","호카곶":"Cabo da Roca, Portugal","엘바스":"Elvas, Portugal","세비야":"Seville, Spain","론다":"Ronda, Spain","말라가":"Malaga, Spain","미하스":"Mijas, Spain","네르하":"Nerja, Spain","프리질리아나":"Frigiliana, Spain","그라나다":"Granada, Spain","코르도바":"Cordoba, Spain","톨레도":"Toledo, Spain","마드리드 공항":"Madrid-Barajas Airport"};
 const gmSearch=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
 const gmDir=stops=>{const p=stops.map(x=>EN[x]||x);let u="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin="+encodeURIComponent(p[0])+"&destination="+encodeURIComponent(p[p.length-1]);if(p.length>2)u+="&waypoints="+encodeURIComponent(p.slice(1,-1).join("|"));return u};
 const gmLink=(text,href,cls="gm")=>{const a=mk("a",cls,text);a.href=href;a.target="_blank";a.rel="noopener";return a};
@@ -489,7 +489,6 @@ const PTS=[
  {n:"엘바스",lat:38.8803,lon:-7.1637,c:"pt",dx:0,dy:-7,a:"middle"},
  {n:"세비야",lat:37.3891,lon:-5.9845,c:"es",big:1,dx:-8,dy:4,a:"end"},
  {n:"론다",lat:36.7462,lon:-5.1612,c:"es",big:1,dx:-8,dy:2,a:"end"},
- {n:"지브롤터",lat:36.1408,lon:-5.3536,c:"es",dx:-6,dy:3,a:"end",opt:1},
  {n:"미하스",lat:36.5968,lon:-4.6323,c:"es",dx:-4,dy:12,a:"end"},
  {n:"말라가",lat:36.7178,lon:-4.4256,c:"es",big:1,dx:2,dy:17,a:"start"},
  {n:"네르하",lat:36.7564,lon:-3.8727,c:"es",dx:6,dy:9,a:"start"},
@@ -728,9 +727,6 @@ const PLACES=[
 ["론다","알라메다 델 타호 공원","자연·공원",36.7440,-5.1675],
 ["론다","론다 아랍 목욕탕","관광명소",36.7394,-5.1630],
 ["론다","몬드라곤 궁전","박물관·미술관",36.7386,-5.1665],
-["지브롤터","지브롤터 바위","자연·공원",36.1360,-5.3450],
-["지브롤터","유로파 포인트","자연·공원",36.1100,-5.3460],
-["지브롤터","지브롤터 메인 스트리트","쇼핑·시장",36.1410,-5.3530],
 ["미하스","미하스 구시가지","관광명소",36.5960,-4.6370],
 ["미하스","미하스 투우장","관광명소",36.5953,-4.6380],
 ["미하스","페냐 성모 예배당","관광명소",36.5966,-4.6375],
