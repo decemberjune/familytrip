@@ -1370,6 +1370,17 @@ async function loadFirebase(){
     b.set(flag,{at:t});await b.commit();
   }catch(e){}};
   await addJiyoon("pack-jiyoon-v1","여권,국제운전면허증,한국운전면허증,현금,트래블월렛,트래블로그,신용카드,고데기,드라이기,선글라스,가글,슬리퍼,카드지갑,지갑,가위,예약내역,물티슈,핸드크림,앞머리롤,샤워기필터,칫솔,치약,손톱깎이,기초화장품,선크림,마스크팩,빗,거울,면봉,클렌징폼,클렌징오일,화장솜,지퍼백,일회용비닐,눈썹칼,여드름패치,보조배터리,멀티플러그,폰충전기,접이식포트,자물쇠,손목스트랩,스프링고리,우산,모자".split(","));
+  // one-time: items entered on 1/28 by mistake → move to the end of 1/27
+  try{
+    const flag=root.collection("meta").doc("move-0128-v1");
+    if(!(await flag.get()).exists){
+      const sp=(await root.collection("spots").get()).docs;
+      const to=sp.filter(d=>d.data().date==="2027-01-27"),from=sp.filter(d=>d.data().date==="2027-01-28").sort((a,b)=>(a.data().order??0)-(b.data().order??0));
+      let ord=Math.max(0,...to.map(d=>d.data().order??0));const b=fs.batch();
+      from.forEach(d=>b.update(d.ref,{date:"2027-01-27",order:ord+=10}));
+      b.set(flag,{at:Date.now(),moved:from.length});await b.commit();
+    }
+  }catch(e){}
   await addJiyoon("pack-jiyoon-v2",["빨래망","일회용 세제","섬유유연제","집게빨랫줄"]);
   db.collection("packing").onSnapshot(snap=>{
     pack.items=snap.docs.map(d=>({id:d.id,...d.data()}));pack.loaded=true;renderPack();
