@@ -305,6 +305,13 @@ input[type=text]:focus{border-color:var(--accent);outline:none}
 .doc form input:first-child{flex:1 1 100%}
 .doc form .dprice-in{flex:1 1 auto;font-family:var(--mono)}
 .doc .dprice{flex:none;font-family:var(--mono);font-size:13.5px;font-weight:500;color:var(--ink)}
+.city-tip{margin:8px 0 14px;padding:10px 14px;border-radius:10px;background:var(--pt-soft);border:1px solid color-mix(in srgb,var(--pt) 20%,transparent)}
+.ct-title{font-size:12.5px;font-weight:600;color:var(--pt);margin-bottom:4px}
+.ct-row{display:grid;grid-template-columns:1.6em 9.5em 1fr;align-items:baseline;gap:4px;padding:3px 0;font-size:14px}
+.ct-row+.ct-row{border-top:1px dashed color-mix(in srgb,var(--pt) 18%,transparent)}
+.ct-ic{text-align:center}
+.ct-when{color:var(--muted);font-size:13px}
+.ct-what{font-weight:600;color:var(--ink)}
 .cost{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .cost-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
 .cost-head h3{font-size:16px}
@@ -542,6 +549,9 @@ const fmt=date=>{const [y,m,d]=date.split("-").map(Number);return {md:`${m}/${d}
 const todayStr=()=>{const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`};
 
 // groups of consecutive nights in one city
+const CITY_TIPS={
+  "리스본":{title:"날씨 보고 일정 고르기",rows:[["☀️","가장 맑은 날","신트라 · 호카곶"],["🌤️","두 번째로 좋은 날","리스본 구시가지"],["☁️","흐리거나 비 오는 날","벨렝 지구"]]}
+};
 const GROUPS=[];
 DAYS.forEach(d=>{const last=GROUPS[GROUPS.length-1];if(last&&last.city===d.city&&d.city)last.days.push(d);else GROUPS.push({city:d.city,c:d.c,key:d.date,days:[d]})});
 
@@ -615,6 +625,10 @@ function buildSkeleton(){
     head.appendChild(mk("span","flag "+g.c,g.c==="pt"?"포르투갈":"스페인"));
     sec.appendChild(head);
     if(g.city){const lod=mk("div","lodging");lod.id="lod"+g.key;sec.appendChild(lod)}
+    const tip=CITY_TIPS[g.city];
+    if(tip){const box=mk("div","city-tip");box.appendChild(mk("div","ct-title",tip.title));
+      tip.rows.forEach(([ic,when,what])=>{const r=mk("div","ct-row");r.append(mk("span","ct-ic",ic),mk("span","ct-when",when),mk("span","ct-what",what));box.appendChild(r)});
+      sec.appendChild(box)}
     g.days.forEach(d=>{
       const f=fmt(d.date),idx=DAYS.indexOf(d)+1;
       const art=mk("article","day"+(d.date===today?" today":""));art.id="d"+d.date;
