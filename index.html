@@ -1221,6 +1221,19 @@ $("#doc-file").addEventListener("change",async e=>{
 /* price read from a booking PDF: pdf.js pulls the text, detectPrice picks the paid total */
 function detectPrice(raw){
   const t=raw.replace(/\s+/g," ");
+  const nm=x=>+x.replace(/\.(?=\d{3}\b)/g,"").replace(",",".");
+  const eur=v=>"€"+(Number.isInteger(+v.toFixed(2))?Math.round(v).toLocaleString("en-US"):v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}));
+  const fx=v=>Number.isInteger(+v.toFixed(2))?String(Math.round(v)):v.toFixed(2);
+  // "21,42 x 3 | 64,27 total"
+  let m=t.match(/(\d+[.,]\d{2})\s?€?\s?[x×]\s?(\d{1,2})\b[^\d]{0,12}(\d+[.,]\d{2})\s?€?\s?total/i);
+  if(m)return `${fx(nm(m[1]))} × ${m[2]} = ${eur(nm(m[3]))}`;
+  // one page per ticket: "Ticket price: 21,00 €" (+ "Commission Amount: 1,27 €") repeated
+  const tp=[...t.matchAll(/ticket price:?\s?€?\s?(\d+[.,]\d{2})/gi)].map(x=>nm(x[1]));
+  if(tp.length>1&&tp.every(v=>v===tp[0])){
+    const k=tp.length,cm=[...t.matchAll(/commission amount:?\s?€?\s?(\d+[.,]\d{2})/gi)].map(x=>nm(x[1]));
+    if(cm.length===k&&cm.every(v=>v===cm[0]))return `${fx(tp[0])} × ${k} + ${fx(cm[0])} × ${k} = ${eur((tp[0]+cm[0])*k)}`;
+    return `${fx(tp[0])} × ${k} = ${eur(tp[0]*k)}`;
+  }
   const KW=[[/(payment amount|amount paid|total paid|prepayment|amount due|total \(taxes included\)|total a pagar|importe total|결제 금액|결제금액|총 결제|실 결제)/gi,4],
     [/(grand total|total price|total amount|precio total|valor total|총액|총 금액|총금액|합계|총 요금)/gi,3],[/total/gi,2],
     [/(without tax|net amount|importe neto|neto|sin impuestos|subtotal|vat|iva|tax|discount|descuento|commission|per night|ticket price|deposit|보증금|할인|세금)/gi,-1]];
@@ -1272,7 +1285,7 @@ function docPrice(id,dataUrl){
     const doc=await lib.getDocument({data:u,cMapUrl:lib._base+"cmaps/",cMapPacked:true,standardFontDataUrl:lib._base+"standard_fonts/"}).promise;
     let txt="";for(let p=1;p<=Math.min(doc.numPages,6);p++){const tc=await (await doc.getPage(p)).getTextContent();txt+=tc.items.map(i=>i.str+(i.hasEOL?"\n":" ")).join("")+"\n"}
     const price=detectPrice(txt);
-    const cur=state.docs.find(d=>d.id===id);if(cur&&cur.price===undefined)await state.db.doc("docs/"+id).update({price});
+    const cur=state.docs.find(d=>d.id===id);if(cur&&cur.priceIn===undefined&&(cur.priceV||0)<2)await state.db.doc("docs/"+id).update({price,priceV:2});
   }catch(_){}});
 }
 /* long-press (phone) or drag (computer) to reorder a list; saves the new order through save(ids) */
@@ -1323,7 +1336,7 @@ function renderDocs(){
     const nb=mk("button","dname",f.name||"서류");nb.type="button";nb.addEventListener("click",()=>openFile(f));li.appendChild(nb);
     if(f.price)li.appendChild(mk("span","dprice",f.price));
     else if(f.size)li.appendChild(mk("span","dmeta",fmtSize(f.size)));
-    if(pdf&&f.price===undefined&&f.data&&state.writable)docPrice(f.id,f.data);
+    if(pdf&&f.priceIn===undefined&&(f.priceV||0)<2&&f.data&&state.writable)docPrice(f.id,f.data);
     const e=mk("button","icon-btn edit-only");e.type="button";e.innerHTML=PENCIL;e.setAttribute("aria-label",(f.name||"서류")+" 이름·금액 고치기");
     e.addEventListener("click",()=>{editingDoc=f.id;renderDocs()});
     const x=mk("button","icon-btn del edit-only","✕");x.type="button";x.setAttribute("aria-label",(f.name||"서류")+" 삭제");
