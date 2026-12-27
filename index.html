@@ -1394,7 +1394,7 @@ function renderDocs(){
       form.append(inp,pr,ok);li.appendChild(form);ul.appendChild(li);setTimeout(()=>inp.focus());return;
     }
     const nb=mk("button","dname",f.name||"서류");nb.type="button";nb.addEventListener("click",()=>openFile(f));li.appendChild(nb);
-    if(f.price)li.appendChild(mk("span","dprice",f.price));
+    if(f.price)li.appendChild(mk("span","dprice",String(f.price).split("=").pop().trim()));
     else if(f.size)li.appendChild(mk("span","dmeta",fmtSize(f.size)));
     if(pdf&&f.priceIn===undefined&&(f.priceV||0)<2&&f.data&&state.writable)docPrice(f.id,f.data);
     const e=mk("button","icon-btn edit-only");e.type="button";e.innerHTML=PENCIL;e.setAttribute("aria-label",(f.name||"서류")+" 이름·금액 고치기");
