@@ -1162,13 +1162,13 @@ function renderCost(){
     e.addEventListener("click",()=>{fxEditing=true;renderCost()});fx.appendChild(e);
   }
   head.appendChild(fx);box.appendChild(head);
-  const row=(label,x,cls,plain)=>{const r=mk("div","cost-row"+(cls?" "+cls:""));
+  const row=(label,x,cls)=>{const r=mk("div","cost-row"+(cls?" "+cls:""));
     r.appendChild(mk("span","cl",label));
     const vals=mk("span","cv");vals.appendChild(mk("span","ca",amt(x)));
-    if(x.EUR&&!plain)vals.appendChild(mk("span","ck","≈ "+won(krwOf(x))));
+    if(x.EUR)vals.appendChild(mk("span","ck","≈ "+won(krwOf(x))));
     r.appendChild(vals);box.appendChild(r)};
   row(`숙소비 · ${S.n}곳`,S);
-  row("예약·티켓",D,"",true);
+  row(`예약·티켓 · ${D.n}개`,D);
   const T={EUR:S.EUR+D.EUR,KRW:S.KRW+D.KRW};
   const tr=mk("div","cost-row total");tr.appendChild(mk("span","cl","합계"));
   const tv=mk("span","cv");tv.appendChild(mk("span","ca",won(krwOf(T))));tv.appendChild(mk("span","ck","1인 "+won(krwOf(T)/PEOPLE.length)));
