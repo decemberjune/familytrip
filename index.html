@@ -301,7 +301,9 @@ input[type=text]:focus{border-color:var(--accent);outline:none}
 .doc .dmeta{flex:none;font-family:var(--mono);font-size:11px;color:var(--muted)}
 .doc form{display:flex;gap:6px;flex:1;min-width:0}
 .doc form input{flex:1;min-width:0}
-.doc form .dprice-in{flex:0 0 6.5em;font-family:var(--mono)}
+.doc form{flex-wrap:wrap}
+.doc form input:first-child{flex:1 1 100%}
+.doc form .dprice-in{flex:1 1 auto;font-family:var(--mono)}
 .doc .dprice{flex:none;font-family:var(--mono);font-size:13.5px;font-weight:500;color:var(--ink)}
 .viewer{position:fixed;inset:0;z-index:50;background:rgba(10,14,24,.92);display:grid;place-items:center;padding:16px;cursor:zoom-out}
 .viewer img{max-width:100%;max-height:100%;object-fit:contain}
@@ -1240,6 +1242,18 @@ function detectPrice(raw){
   if(best.cur==="KRW")return "₩"+Math.round(best.v).toLocaleString("en-US");
   return "€"+(Number.isInteger(best.v)?best.v.toLocaleString("en-US"):best.v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}));
 }
+/* manual price: plain ("€306") or a sum ("21*3", "€21 × 3 + 5") → "21 × 3 = €63" */
+function priceCalc(raw){
+  const t=raw.trim();if(!t)return {price:"",priceIn:""};
+  const krw=/₩|원|krw/i.test(t);
+  let e=t.replace(/€|₩|원|eur|krw/gi,"").replace(/[×xX]/g,"*").replace(/÷/g,"/").replace(/(\d),(\d{3})(?!\d)/g,"$1$2").replace(/(\d),(\d{1,2})(?!\d)/g,"$1.$2").replace(/\s+/g,"");
+  if(!/[*+\/]|\d-\d/.test(e)||!/^[\d.+\-*\/()]+$/.test(e))return {price:t,priceIn:t};
+  let v;try{v=Function(`"use strict";return(${e})`)()}catch(_){return {price:t,priceIn:t}}
+  if(!isFinite(v))return {price:t,priceIn:t};
+  const shown=e.replace(/\*/g," × ").replace(/\+/g," + ").replace(/(\d)-/g,"$1 − ").replace(/\//g," ÷ ");
+  const total=krw?"₩"+Math.round(v).toLocaleString("en-US"):"€"+(Number.isInteger(+v.toFixed(2))?Math.round(v).toLocaleString("en-US"):v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}));
+  return {price:`${shown} = ${total}`,priceIn:t};
+}
 const PDFJS="pdfjs-dist@3.11.174";let pdfjsP=null;
 function loadPdfjs(){
   if(pdfjsP)return pdfjsP;
@@ -1298,10 +1312,10 @@ function renderDocs(){
     li.appendChild(mk("span","dtype"+(pdf?" pdf":""),pdf?"PDF":"IMG"));
     if(editingDoc===f.id){
       const form=mk("form"),inp=mk("input");inp.type="text";inp.id="docname-"+f.id;inp.value=f.name||"";inp.maxLength=60;inp.setAttribute("aria-label","서류 이름");
-      const pr=mk("input");pr.type="text";pr.id="docprice-"+f.id;pr.value=f.price||"";pr.maxLength=20;pr.placeholder="금액";pr.className="dprice-in";pr.setAttribute("aria-label","금액");
+      const pr=mk("input");pr.type="text";pr.id="docprice-"+f.id;pr.value=f.priceIn??f.price??"";pr.maxLength=40;pr.placeholder="금액 (예: 21*3)";pr.className="dprice-in";pr.setAttribute("aria-label","금액");
       const ok=mk("button","btn primary","저장");ok.type="submit";
       form.addEventListener("submit",async ev=>{ev.preventDefault();const v=inp.value.trim(),p=pr.value.trim();editingDoc=null;
-        const up={};if(v&&v!==f.name)up.name=v;if(p!==(f.price||""))up.price=p;
+        const up={};if(v&&v!==f.name)up.name=v;if(p!==(f.priceIn??f.price??"")){const c=priceCalc(p);up.price=c.price;up.priceIn=c.priceIn}
         if(Object.keys(up).length)await write(()=>state.db.doc("docs/"+f.id).update(up));renderDocs()});
       inp.addEventListener("keydown",ev=>{if(ev.key==="Escape"){editingDoc=null;renderDocs()}});
       form.append(inp,pr,ok);li.appendChild(form);ul.appendChild(li);setTimeout(()=>inp.focus());return;
