@@ -1165,7 +1165,7 @@ function renderCost(){
   const row=(label,x,cls)=>{const r=mk("div","cost-row"+(cls?" "+cls:""));
     r.appendChild(mk("span","cl",label));
     const vals=mk("span","cv");vals.appendChild(mk("span","ca",amt(x)));
-    if(x.EUR)vals.appendChild(mk("span","ck","≈ "+won(krwOf(x))));
+    if(x.EUR||x.KRW)vals.appendChild(mk("span","ck",(x.EUR?"≈ ":"")+won(krwOf(x))+" · 1인 "+won(krwOf(x)/PEOPLE.length)));
     r.appendChild(vals);box.appendChild(r)};
   row(`숙소비 · ${S.n}곳`,S);
   row(`예약·티켓 · ${D.n}개`,D);
