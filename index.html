@@ -397,9 +397,9 @@ h1,h2,.route{word-break:keep-all}
         <div class="flight" id="fl-in"></div>
         <div class="flight out" id="fl-out"></div>
       </section>
-      <section class="docs" aria-label="예약 서류">
-        <div class="docs-head"><h3>예약 서류</h3>
-          <label class="btn edit-only" for="doc-file">+ 서류 추가</label>
+      <section class="docs" aria-label="예약·티켓">
+        <div class="docs-head"><h3>예약·티켓</h3>
+          <label class="btn edit-only" for="doc-file">+ 추가</label>
           <input type="file" id="doc-file" accept="image/*,application/pdf" hidden>
         </div>
         <ul class="doc-list" id="doc-list"><li class="empty">불러오는 중…</li></ul>
@@ -1318,7 +1318,7 @@ function renderDocs(){
   });
   makeSortable(ul,saveOrder("docs"));
   for(let i=0;i<docUploading;i++)ul.appendChild(mk("li","empty","올리는 중…"));
-  if(!list.length&&!docUploading)ul.appendChild(mk("li","empty",!state.db?"저장소에 연결되면 서류가 보여요.":docsLoaded?"렌터카 계약서, 숙소 예약 확인서 등을 올리세요.":"불러오는 중…"));
+  if(!list.length&&!docUploading)ul.appendChild(mk("li","empty",!state.db?"저장소에 연결되면 예약·티켓이 보여요.":docsLoaded?"숙소 확인서, 입장권, 렌터카 계약서 등을 올리세요.":"불러오는 중…"));
 }
 
 /* ---------- packing checklist ---------- */
