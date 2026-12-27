@@ -1141,7 +1141,8 @@ function docAmount(p){
 function renderCost(){
   const box=document.getElementById("cost");if(!box)return;
   const sum=()=>({EUR:0,KRW:0,n:0});const S=sum(),D=sum();
-  GROUPS.forEach(g=>{const v=stayView(state.stays[g.key]||{});const n=parseFloat(String(v.price).replace(/,/g,""));if(v.name&&n>0){S[v.currency==="EUR"?"EUR":"KRW"]+=n;S.n++}});
+  GROUPS.forEach(g=>{const v=stayView(state.stays[g.key]||{});const n=parseFloat(String(v.price).replace(/,/g,""));if(v.name&&n>0){S[v.currency==="EUR"?"EUR":"KRW"]+=n;S.n++}
+    const pf=parseFloat(String(v.parkFee).replace(/,/g,""));if(v.name&&!v.parking&&pf>0){S.EUR+=pf*g.days.length;S.park=(S.park||0)+pf*g.days.length}});
   state.docs.forEach(f=>{const a=docAmount(f.price);if(a){D[a.cur]+=a.v;D.n++}});
   const eur=v=>"€"+v.toLocaleString("en-US",{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
   const won=v=>Math.round(v).toLocaleString("ko-KR")+"원";
@@ -1167,7 +1168,7 @@ function renderCost(){
     const vals=mk("span","cv");vals.appendChild(mk("span","ca",amt(x)));
     if(x.EUR||x.KRW)vals.appendChild(mk("span","ck",(x.EUR?"≈ ":"")+won(krwOf(x))+" · 1인 "+won(krwOf(x)/PEOPLE.length)));
     r.appendChild(vals);box.appendChild(r)};
-  row(`숙소비 · ${S.n}곳`,S);
+  row(`숙소비 · ${S.n}곳`+(S.park?" (주차 포함)":""),S);
   row(`예약·티켓 · ${D.n}개`,D);
   const T={EUR:S.EUR+D.EUR,KRW:S.KRW+D.KRW};
   const tr=mk("div","cost-row total");tr.appendChild(mk("span","cl","합계"));
