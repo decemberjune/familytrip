@@ -1320,8 +1320,9 @@ function detectPrice(raw){
 /* manual price: plain ("€306") or a sum ("21*3", "€21 × 3 + 5") → "21 × 3 = €63" */
 function priceCalc(raw){
   const t=raw.trim();if(!t)return {price:"",priceIn:""};
-  const krw=/₩|원|krw/i.test(t);
-  let e=t.replace(/€|₩|원|eur|krw/gi,"").replace(/[×xX]/g,"*").replace(/÷/g,"/").replace(/(\d),(\d{3})(?!\d)/g,"$1$2").replace(/(\d),(\d{1,2})(?!\d)/g,"$1.$2").replace(/\s+/g,"");
+  const krw=/₩|원|만|krw/i.test(t);
+  let e=t.replace(/(\d+(?:\.\d+)?)\s*만/g,(m,n)=>String(Math.round(n*10000))).replace(/€|₩|원|eur|krw/gi,"").replace(/[×xX]/g,"*").replace(/÷/g,"/").replace(/(\d),(\d{3})(?!\d)/g,"$1$2").replace(/(\d),(\d{1,2})(?!\d)/g,"$1.$2").replace(/\s+/g,"");
+  if(/^\d+(\.\d+)?$/.test(e)){const v=+e;return {price:krw?"₩"+Math.round(v).toLocaleString("en-US"):"€"+(Number.isInteger(v)?v.toLocaleString("en-US"):v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})),priceIn:t}}
   if(!/[*+\/]|\d-\d/.test(e)||!/^[\d.+\-*\/()]+$/.test(e))return {price:t,priceIn:t};
   let v;try{v=Function(`"use strict";return(${e})`)()}catch(_){return {price:t,priceIn:t}}
   if(!isFinite(v))return {price:t,priceIn:t};
@@ -1396,7 +1397,7 @@ function renderDocs(){
       form.append(inp,pr,ok);li.appendChild(form);ul.appendChild(li);setTimeout(()=>inp.focus());return;
     }
     const nb=mk("button","dname",f.name||"서류");nb.type="button";nb.addEventListener("click",()=>openFile(f));li.appendChild(nb);
-    if(f.price)li.appendChild(mk("span","dprice",String(f.price).split("=").pop().trim()));
+    if(f.price){let pv=String(f.price).split("=").pop().trim();if(/^[\d.,]+$/.test(pv))pv=priceCalc(pv).price;li.appendChild(mk("span","dprice",pv))}
     else if(f.size)li.appendChild(mk("span","dmeta",fmtSize(f.size)));
     if(pdf&&f.priceIn===undefined&&(f.priceV||0)<2&&f.data&&state.writable)docPrice(f.id,f.data);
     const e=mk("button","icon-btn edit-only");e.type="button";e.innerHTML=PENCIL;e.setAttribute("aria-label",(f.name||"서류")+" 이름·금액 고치기");
